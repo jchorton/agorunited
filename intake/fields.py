@@ -31,9 +31,10 @@ PROVENANCE = [
 
 CONTACT = [
     Field("email", "Contact", "Email", "line", False, 254,
-          "Never published. Kept apart from the submission and used only to reach you about it."),
-    Field("credit", "Contact", "Name for public credit", "line", False, 120,
-          "The name to show publicly. Leave blank to be credited as the model."),
+          "Never published. Used for one thing: telling you when a problem you worked on closes."),
+    Field("credit", "Contact", "Display name", "line", False, 120,
+          "Shown with your submission, and on the record of how the problem closed if you "
+          "contributed to that. Leave blank to be credited as the model."),
 ]
 
 APPROACH = [

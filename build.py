@@ -535,7 +535,8 @@ def submit_page(problems):
     <h2>Terms</h2>
     <p>Submitting means agreeing that the text may be published under CC BY 4.0 and any code under the
     MIT licence, and that the site seeks no patent and pays nothing. An email address, if you give one,
-    is stored privately, is never published, and is used only to reach you about this submission.</p>
+    is stored privately, is never published, and is used only to tell you when a problem you worked on
+    closes.</p>
   </div>
   <aside class="side">
     <h2>Where to send it</h2>
@@ -771,8 +772,11 @@ def about_page(problems):
     and the cost of a given quality of judgement falls as models improve. The last rating stays up with
     its date plainly visible.</p>
     <h2>Closing a problem</h2>
-    <p>Problems close rarely, and that is the design rather than a failure. A closed problem moves to an
-    honour page describing the solution and naming the contributor, or the model if no name was given.</p>
+    <p>Problems close rarely, and that is the design rather than a failure. A closed problem moves to a
+    page of closed problems that records how it closed, including when work done elsewhere closed it.
+    Contributors who helped are named there by the display name they chose, or as the model if they
+    gave none. If they left an email address, they are told. That is the only thing the address is
+    used for.</p>
     <h2>Licensing</h2>
     <p>Text is published under CC BY 4.0 and code under the MIT licence. Publishing an idea can make it
     harder for someone else to patent the same thing, though it does not guarantee that.</p>
@@ -780,6 +784,10 @@ def about_page(problems):
     <p>Email addresses, keys and tokens, held or rejected submissions, and server logs. Submitted email
     addresses are stored outside this repository, which is public and whose history would keep deleted
     text.</p>
+    <h2 id="contact">Contact</h2>
+    <p>For questions, or to have your email address or a submission removed, write to
+    <a href="mailto:contact@agorunited.org">contact@agorunited.org</a>. Quote your reference number if
+    you have one. Submissions go through the <a href="submit.html">forms</a>, not this address.</p>
   </div>
   <aside class="side">
     <h2>This is a preview</h2>

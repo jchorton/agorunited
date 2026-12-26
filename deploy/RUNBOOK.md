@@ -66,19 +66,29 @@ It should say `backed up 0 waiting submissions`, and `last-backup.txt` should ap
 
 ## 5. The alarm
 
-GitHub runs this one, not the server, for two reasons. A server that is switched off cannot report
-itself, and DigitalOcean blocks the usual outgoing mail ports.
+GitHub runs this one, not the server, because a server that is switched off cannot report itself. GitHub
+can only send its own failure email to the account that added the file, so the check also logs in to the
+alerts mailbox and leaves a message there.
 
-The **owner** does this, signed in to GitHub, because GitHub emails whoever added the file. In
-`agorunited-submissions` choose **Add file**, **Create new file**, name it
-`.github/workflows/backup-check.yml`, and paste in `deploy/backup-check.yml`.
+The **owner** does this, signed in to GitHub, in `agorunited-submissions`:
 
-Then test it. Under **Actions**, **Backup is recent**, **Run workflow**, enter `0` and run it. It should
-fail and an email should arrive. If none does, turn on email for Actions at
-<https://github.com/settings/notifications>. Run it again with `20`, and it should pass.
+1. **Settings**, **Secrets and variables**, **Actions**, **New repository secret**. Add three:
+   - `SMTP_HOST`: the server name in MXroute's "Important Account Information" email, ending in
+     `.mxrouting.net`
+   - `ALERTS_ADDRESS`: the alerts mailbox, as a full address
+   - `ALERTS_PASSWORD`: that mailbox's password. Use one that opens nothing else.
+2. **Add file**, **Create new file**, name it `.github/workflows/backup-check.yml`, and paste in
+   `deploy/backup-check.yml`.
+3. **Actions**, **Backup is recent**, **Run workflow**, enter `0` and run it. It should fail, and a
+   message should reach the alerts mailbox. GitHub's own email should reach the address on the GitHub
+   account; if not, turn on email for Actions at <https://github.com/settings/notifications>.
+4. Run it again with `20`. It should pass and send nothing.
 
-If backups stop, the email arrives within about 24 hours of the last good one and repeats every 4 hours
-until it is fixed. Editing the file's schedule later moves the emails to whoever edited it.
+If backups stop, the message arrives within about 24 hours of the last good one and repeats every 4 hours
+until it is fixed.
+
+The alerts address appears nowhere in this public repository, so that anything arriving there is real.
+Keep it that way.
 
 ## 6. Prepare the switch
 
@@ -123,10 +133,28 @@ returns at once, so leave its service and database running until the new site ha
 - **Limits** are at the top of `intake/receiver.py`: 10 submissions an hour and 30 a day from one
   network, 300 a day in all, 2,000 waiting, 256 KB each.
 
+## Email
+
+Every mailbox holds 50 MB and sends at most 50 messages a day.
+
+- **The server sends no email.** The form only writes files, so a flood of submissions cannot use up a
+  mailbox. DigitalOcean blocks outgoing ports 25, 465 and 587. If the server ever does need to send,
+  MXroute also accepts mail on port 2525, which is not on that list.
+- **The alarm** sends one message per failed check, six a day at most, and never retries.
+- **Telling contributors that a problem closed** is not built, because nothing can close yet. It should
+  send from the noreply mailbox, one message per person per closed problem, by hand rather than on a
+  timer. It must record who has been told before it can run twice, and stop at 40 messages a day.
+
+**When someone asks for their address to be removed:** find it with
+`grep -ril ADDRESS /var/lib/agorunited` and delete that file from `contacts/`. The next backup removes it
+from the current copy but not from the private repository's history. To clear that too, run
+`git filter-repo --invert-paths --path contacts/SUB-....txt` on a fresh clone, force-push it, and replace
+the server's copy in `/var/lib/agorunited-backup/clone` with a new clone.
+
 ## Known gaps
 
 - Nothing screens the queue yet. Submissions wait until that is built.
-- A deleted email address remains in the private repository's history. Removing one completely means
-  rewriting that history.
 - Someone who took over the whole server could overwrite the backup, because the key can write.
   DigitalOcean's own backups are the second copy.
+- They could also use that key to change the alarm and read the alerts mailbox's password. That is why
+  that password must open nothing else.
