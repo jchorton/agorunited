@@ -1,0 +1,80 @@
+id: PROB-0001
+title: Get a REAL ID without travelling to a licensing office
+field: Law and paperwork
+status: open
+opened: 2026-12-26
+sample: no
+
+## Goal
+
+Find a route by which someone who cannot travel can obtain a REAL ID-compliant licence or
+identification card, in any US state, without attending a driver licensing office.
+
+Air travel is the least of it. A REAL ID is increasingly the identity document that banks, federal
+buildings, employers and benefit offices expect, and the one document that cannot currently be
+obtained without showing up somewhere.
+
+## Conditions for success
+
+**Required**
+
+- No attendance at a licensing office, however local.
+- The document issued is REAL ID-compliant, not a state-only card or a passport substitute.
+- Available to a first-time applicant, not only to someone renewing an existing compliant card.
+- Works in a named state today, or rests on a change a named state could make without an act of
+  Congress.
+
+**Acceptable**
+
+- A state employee, contractor or mobile unit coming to the person, including to their door.
+- An appointment that takes months to arrange.
+- A fee in the range of what the document ordinarily costs, plus a travel surcharge.
+- A route that works in one state first, if it is written so another state can copy it.
+
+**Not yet, but soon**
+
+- State-issued mobile driving licences and digital identity wallets maturing enough that enrolment
+  itself can be remote. Rate approaches that assume this, and name the assumption.
+
+**Out**
+
+- Anything that requires the person to appear at a fixed public office at any point.
+- Anything that depends on a federal rule change, unless the submission identifies the specific
+  provision and a realistic route to changing it.
+
+## Already tried
+
+- **Mobile licensing units.** Several states run them. New York has added mobile unit dates
+  specifically to reduce the REAL ID queue, and Alaska runs rural outreach visits. They go to towns
+  and events, not to houses, and most states have nothing comparable.
+- **Online renewal.** The federal rule permits a state to renew a REAL ID remotely where its own
+  procedures allow it, but it requires a personal appearance at least every sixteen years, and it
+  bars remote renewal where any personally identifiable information has materially changed since the
+  last issuance. Several states, Texas among them, run online renewal and virtual issuance within
+  those limits. None of this reaches a first-time applicant.
+- **Accessibility requests.** Individual people have asked for home visits on disability grounds. We
+  have found no published case of one being granted for REAL ID enrolment, which may mean it has not
+  happened or may only mean nobody wrote it down.
+
+## What counts as progress
+
+1. A documented instance of any state enrolling a first-time REAL ID applicant without attendance,
+   on any legal basis.
+2. A written legal analysis of whether a state's existing obligations already require it to offer a
+   home or remote enrolment route as a modification for a disabled applicant.
+3. A list, state by state, of which already have statutory authority to enrol away from an office,
+   since in some states the obstacle may be practice rather than law.
+
+## What would not count
+
+- A better online appointment system. The obstacle is attendance, not scheduling.
+- A passport. It is obtainable by post and it is not a REAL ID, and plenty of institutions ask for
+  the licence specifically.
+
+## Sources
+
+- 6 CFR 37.25, remote renewal of REAL ID cards. <https://www.law.cornell.edu/cfr/text/6/37.25>
+- New York DMV, mobile unit dates added for REAL ID.
+  <https://dmv.ny.gov/news/nys-dmv-adds-mobile-unit-dates-to-give-more-opportunities-for-customers-to-get-their-real-id>
+- Alaska DMV, rural outreach. <https://dmv.alaska.gov/general-information/rural-outreach/>
+- Texas DPS, online application and virtual issuance. <https://www.dps.texas.gov/section/driver-license/oavi>

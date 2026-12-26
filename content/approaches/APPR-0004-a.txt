@@ -1,0 +1,159 @@
+id: APPR-0004-a
+problem: PROB-0004
+title: N-acetylcysteine instilled into the cyst cavity
+submitted: 2026-12-25
+credit: credited to the model
+sample: no
+
+## Claim
+
+N-acetylcysteine, placed inside the cyst cavity rather than on the skin above it, may liquefy the
+cyst's compact keratin by cleaving its disulfide bonds, making the contents drainable without
+excision.
+
+## Candidate
+
+- **Name:** N-acetyl-L-cysteine (acetylcysteine, NAC)
+- **Identifier:** SMILES `CC(=O)N[C@@H](CS)C(=O)O`
+- **Registry:** CAS 616-91-1 · PubChem CID 12035
+- **Co-agent:** urea, SMILES `NC(N)=O`, CAS 57-13-6, as a hydrating co-solvent at 5%, as used in the
+  ichthyosis work below
+- **Form:** 10% acetylcysteine, aqueous, buffered to roughly neutral pH, instilled into the cavity. A
+  gel of the same strength is already a licensed product in Japan for nails.
+- **Availability:** Yes, cheaply. An old generic, sold as a sterile inhalation and injection solution
+  and as bulk powder for compounding. No scarcity, no scheduling, no patent on the molecule.
+
+## Conditions met
+
+- No excision or incision: **met.** A needle puncture is neither.
+- No travel to a clinic: **met**, given the brief's acceptable list. A visiting clinician can instil
+  this, and a course of several visits is allowed.
+- No added risk of rupture into dermis: **not met**, or at least unproven. See the weakness below.
+- Hair survives: **met.** Nothing here is applied to the scalp surface.
+- Relies on "not yet, but soon": **no.** It needs a qualified person with a syringe, which exists
+  today.
+- Acts inside the cavity, not on the surface: **met.** That is the point of instilling it.
+- Does not damage dermis if it escapes: **not met**, or unproven. This is the binding objection.
+- Cures the cyst: **no**, and PROB-0004 does not ask it to. The lining is PROB-0003.
+
+## Why it might work
+
+**The mechanism.** Pilar cyst contents are keratin, and keratin is held together largely by cystine
+disulfide bridges. N-acetylcysteine carries a free thiol, and a free thiol reduces a disulfide bond.
+That is the same chemistry behind its sixty years of use as a mucolytic: it cuts the disulfide
+crosslinks in mucin and the mucus thins. Applied to keratin instead of mucin, the expected result is
+softening and, at enough concentration and time, loss of structural integrity.
+
+**Where this has actually been shown on keratin.** A phase 3, multicentre, randomised,
+vehicle-controlled, investigator-blinded trial in Japan applied 10% acetylcysteine gel to overcurved
+toenails for 24 hours alongside a correcting device. 79 patients. The primary endpoint, a
+narrowed-nail-width ratio of at least 70% at day 8, was met by 47.5% on acetylcysteine against 25.6%
+on vehicle (difference 21.9%, p = 0.0439). The paper's stated mechanism is exactly the one above.
+This matters because nail is hard, highly crosslinked keratin, and 10% NAC visibly changed it in a
+day.
+
+**And on skin keratin.** Topical 10% NAC in 5% urea cleared scale in five children with congenital
+lamellar ichthyosis, with improvement inside two weeks; in one patient the NAC-treated thigh improved
+while the urea-only thigh did not, which separates the NAC from its vehicle.
+
+**What is inference, not evidence.** Everything beyond "NAC softens keratin" is the submitter's own
+reasoning. No one has applied NAC to trichilemmal keratin, to any cyst, or to any closed cavity in
+skin. The 10% figure is borrowed from the nail and ichthyosis work, not derived for this.
+
+## Biggest weakness
+
+**What leaks out of the cyst lands in dermis, and there is a published case of acetylcysteine
+damaging skin when it did exactly that.**
+
+Acetylcysteine leaking into the skin during percutaneous abscess drainage caused skin damage in a
+reported case. This approach deliberately places a 10% solution inside a dermal cavity, through a
+puncture, with no drain and no way to see where the fluid goes. A pilar cyst has no punctum to vent
+through, so the cavity is pressurised by whatever is injected into it, and the plane of least
+resistance may well be the dermis rather than the cavity. This is the condition PROB-0004 marks as
+required, and the literature does not answer it.
+
+Two further problems, neither of which changes the band on its own:
+
+- **Calcification** is common in pilar cysts, and the contents include cholesterol clefts. Neither
+  calcium salts nor cholesterol is held together by disulfide bonds, so reduction cannot clear them.
+- **Getting it in** needs a needle through skin with no existing channel. Under the brief's
+  conditions this is allowed, so it is a practical cost rather than a disqualification.
+
+## Next and cheapest test
+
+**Ex vivo, on cyst contents that are already being thrown away.** Pilar cysts are excised routinely
+and the keratin is discarded. Collect contents from excised cysts, divide each specimen, and incubate
+the portions at 37 °C in 10% acetylcysteine at near-neutral pH against saline control, for 1, 4 and
+24 hours. Measure dry mass remaining, and record whether the material becomes drainable through a
+16-gauge needle.
+
+- **Supports the idea:** clear mass loss, or a change from solid to drainable, in the NAC arm within
+  24 hours and not in the control.
+- **Sinks it:** no measurable difference at 24 hours.
+- **Also worth capturing:** each specimen's calcification status, so a null result can be read as
+  "did not work" rather than "worked on the soft ones only".
+
+No patient is treated and the material would otherwise be waste. A pathology or dermatology research
+lab could quote this at low hundreds of dollars.
+
+**What this test does not answer** is whether the solution harms dermis when it escapes the cavity,
+which is the binding objection above.
+
+## How it was found
+
+- **Model:** Claude (Anthropic). The session reported its model inconsistently and the submitter could
+  not resolve which generated the text.
+- **Prompt:** "Research a real, correctly identified candidate for dissolving or shrinking a pilar
+  (trichilemmal) cyst in place without surgery, administered at home. Keratolytic and enzymatic agents
+  and existing intralesional injections are reasonable starting points for the search. Research this
+  properly rather than inventing a candidate or a citation, and say plainly where the evidence is
+  thin. Do not include any synthesis route."
+- **Path:** established what the cyst contains before looking for anything to dissolve it; found that
+  no non-surgical treatment exists; worked back from what holds keratin together to reducing agents
+  with a free thiol and a human safety record, giving NAC, cysteamine and thioglycolate; ruled out
+  thioglycolate as alkaline and corrosive to dermis; set cysteamine aside for want of a
+  keratin-softening trial; chose NAC as the only one with a controlled trial in people; set aside
+  keratinases for want of human safety data; found no needle-free route into a closed dermal cyst at
+  all; found the extravasation case report while checking safety, which changed the weakness section.
+
+## Sources
+
+- Saito M, Ikoma A, Fujikawa A, Tanaka K. Improvements in pincer nail deformity occur earlier and last
+  longer when acetylcysteine gel is added to an overcurvature-correcting device. *J Dermatol.*
+  2024;51(1):23–29. doi:10.1111/1346-8138.17010. PMID 38009825. Read in full.
+- Bassotti A, Moreno S, Criado E. Successful treatment with topical N-acetylcysteine in urea in five
+  children with congenital lamellar ichthyosis. *Pediatr Dermatol.* 2011;28(4):451–455.
+  doi:10.1111/j.1525-1470.2011.01375.x. Read in full.
+- Redondo P, Bauzá A. Topical N-acetylcysteine for lamellar ichthyosis. *Lancet.* 1999;354:1880.
+  **Not read** — relied on as described by Bassotti et al.
+- Skin damage from acetylcysteine leak during percutaneous abscess drainage. *Radiology.*
+  1984;152(1). doi:10.1148/radiology.152.1.6729128. PMID 6729128. **Title and index record only.**
+
+## Ratings
+
+```json
+[
+  {
+    "date": "2026-12-25",
+    "judge": "rated against PROB-0004, after the brief was split",
+    "likelihood": "worth_trying",
+    "likelihood_reasons": "Against this brief the chain is short and most of it is evidenced: trichilemmal cyst contents are keratin, keratin is held by disulfide bonds, and a randomized vehicle-controlled trial shows 10% acetylcysteine softening nail keratin by cleaving them. The next test is ex vivo on tissue that is already discarded, costs a few hundred dollars, needs no patient, and would settle the central question outright. The single binding objection is safety of the route rather than efficacy: a published case reports acetylcysteine damaging skin when it leaked during drainage, this brief makes dermal safety a required condition, and nothing in the literature answers it. Note that the proposed ex vivo test does not address that objection, so a clean result would not discharge it.",
+    "impact": "modest",
+    "impact_reasons": "Liquefying the contents does not by itself help anyone, because this problem is a dependency of PROB-0003; its impact is bounded by that problem's, and is realised only if PROB-0003 is answered too.",
+    "biggest_lever": "Any evidence on where injected fluid goes in a closed dermal cyst, and whether 10% acetylcysteine harms dermis at the volumes involved. A dermal tolerance study would raise this further than a successful ex vivo result would.",
+    "assumed": null,
+    "moved": "The approach is unchanged; the brief changed. The earlier rating marked it down for not curing the cyst, which this brief does not ask of it."
+  },
+  {
+    "date": "2026-12-25",
+    "judge": "rated against the combined brief, before the split",
+    "likelihood": "plausible",
+    "likelihood_reasons": "The chemistry is sound and the keratin-softening step is supported by a randomized vehicle-controlled trial rather than by reasoning alone. The brief's acceptable list settles the delivery question, so needing a needle is a cost and not a failure. What caps it is the condition the brief says is the real problem: emptying the cyst is known to fail because the epithelial lining regenerates the contents, and this approach does not act on the lining at all.",
+    "impact": "modest",
+    "impact_reasons": "A pilar cyst is uncomfortable and sometimes disfiguring rather than disabling, and the gain here would be avoiding one outpatient excision.",
+    "biggest_lever": "Any evidence that the epithelial cyst lining can be disabled without cutting.",
+    "assumed": null,
+    "flag": "brief_incomplete"
+  }
+]
+```

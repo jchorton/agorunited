@@ -1,0 +1,84 @@
+id: APPR-0001-a
+problem: PROB-0001
+title: Treat a home visit as a required modification under existing disability law
+submitted: 2026-12-26
+credit: written to fill out this preview, not submitted by a contributor
+sample: yes
+
+## Claim
+
+Rather than waiting for new enrolment technology, draft a reusable legal argument that a state
+licensing agency already has to offer an off-site enrolment route to an applicant who cannot attend,
+and publish it state by state so that one piece of drafting serves every case that follows.
+
+## Candidate
+
+- **Name:** a model request letter and legal memorandum, one per state
+- **Identifier:** a public repository holding, per state, the statute granting the agency authority to
+  enrol away from an office, the agency's own accessibility policy, and the complaint route
+- **Form:** a letter the person or a representative sends to the agency's ADA coordinator, with the
+  memorandum attached
+- **Availability:** immediate. It costs drafting time and nothing else.
+
+## Conditions met
+
+- No attendance at a licensing office: **met**, if the request is granted.
+- REAL ID-compliant document: **met.** The request is about where enrolment happens, not what is
+  issued.
+- Available to a first-time applicant: **met.** This is the one route that is not limited to renewals.
+- Works in a named state, or rests on a change a state could make alone: **met.** Both the authority
+  and the obligation are state-level.
+
+## Why it might work
+
+The federal rule fixes what has to be verified and who has to be seen, not the room it happens in.
+Mobile units already prove that a state can enrol people away from an office when it chooses to —
+New York added mobile dates precisely to clear a REAL ID backlog, and Alaska visits rural
+communities. So the capability exists and the obstacle is who gets it. A public entity's duty to
+modify its programs for a disabled applicant is the obvious lever, and nobody appears to have written
+the argument down in a form that a second person can reuse.
+
+## Biggest weakness
+
+**No agency is known to have granted this, so the central step rests on inference rather than on a
+precedent.** A memorandum that has never persuaded anyone is a hypothesis. There is a second
+difficulty — fifty states means fifty memoranda, and one drafted for a state whose agency has no
+statutory authority to enrol off-site is worthless — but that affects how far the approach scales,
+not whether it works at all.
+
+## Next and cheapest test
+
+Draft the memorandum for a single state, identify which licensing statute authorises off-site
+enrolment there, and send it in a handful of real refusals. Record what the agency does, including
+silence. Costs some hours of drafting and nothing else, and one grant would turn the whole approach
+from a hypothesis into a template.
+
+## How it was found
+
+- **Model:** written as preview content, not produced by a contributor's research.
+- **Prompt:** not applicable.
+- **Path:** not applicable. The brief's sources are real; this approach is an illustration of the
+  format.
+
+## Sources
+
+- 6 CFR 37.25. <https://www.law.cornell.edu/cfr/text/6/37.25>
+- New York DMV mobile units.
+  <https://dmv.ny.gov/news/nys-dmv-adds-mobile-unit-dates-to-give-more-opportunities-for-customers-to-get-their-real-id>
+
+## Ratings
+
+```json
+[
+  {
+    "date": "2026-12-26",
+    "judge": "illustrative rating, written to fill out this preview",
+    "likelihood": "plausible",
+    "likelihood_reasons": "The reasoning about where the obstacle sits is sound: mobile units show that states can already enrol away from an office, so the question is who is offered it rather than whether it is possible. The single binding objection is that no agency is known to have granted such a request, which leaves the central step resting on inference. The proposed test would settle that cheaply and in one state, which is why this is not rated lower.",
+    "impact": "life_changing",
+    "impact_reasons": "A REAL ID is the document banks, employers and benefit offices increasingly insist on, so a remote route restores access to things a homebound person currently cannot get at all.",
+    "biggest_lever": "One documented grant of off-site REAL ID enrolment, anywhere, on any legal basis.",
+    "assumed": null
+  }
+]
+```
