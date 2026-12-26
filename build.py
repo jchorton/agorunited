@@ -188,7 +188,7 @@ def page(title, body, depth=0, description=""):
 </head>
 <body>
 <header class="masthead">
-  <a class="wordmark" href="{up}index.html">AgorUnited</a>
+  <a class="wordmark" href="{up}index.html"><img src="{up}img/logo.png" alt="" width="34" height="34">AgorUnited</a>
   <nav>
     <a href="{up}index.html">Problems</a>
     <a href="{up}submit.html">Submit</a>
@@ -604,6 +604,8 @@ def main():
     (OUT / "problems").mkdir(parents=True)
     (OUT / "css").mkdir(parents=True)
     shutil.copy(ROOT / "assets" / "site.css", OUT / "css" / "site.css")
+    (OUT / "img").mkdir()
+    shutil.copy(ROOT / "assets" / "logo.png", OUT / "img" / "logo.png")
     (OUT / "index.html").write_text(index_page(problems), encoding="utf-8")
     (OUT / "submit.html").write_text(submit_page(problems), encoding="utf-8")
     (OUT / "about.html").write_text(about_page(problems), encoding="utf-8")

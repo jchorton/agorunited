@@ -1,14 +1,25 @@
+/* ---------------------------------------------------------------------------
+   The whole palette lives in this one block, taken from the logo: jade
+   #11b799 and navy #092f45. To retheme the site for a new logo, change these
+   values and nothing else. Every rule below uses them by name.
+   --------------------------------------------------------------------------- */
 :root{
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #0d1512);
-  --ink: light-dark(#14181a, #e8efe9);
-  --deep: light-dark(#0b3d2c, #06201a);
-  --onDeep: #f4fbf6;
-  --sage: light-dark(#e7f0e6, #15241e);
-  --rule: light-dark(#cfdcd2, #24382f);
-  --muted: light-dark(#4d615a, #9bb0a6);
-  --accent: #ff6f59;
-  --mark: light-dark(#f5d90a, #f5d90a);
+  --bg: light-dark(#fbfcfc, #0b1620);
+  --ink: light-dark(#13202a, #e6efef);
+  --deep: light-dark(#092f45, #061a27);   /* navy ground: masthead, hero, footer */
+  --onDeep: #f1f8f7;                      /* text on the navy ground */
+  --onDeepSoft: #cbe0e4;                  /* secondary text on navy */
+  --jade: #11b799;                        /* the logo's jade, for marks and buttons */
+  --jadeLight: #6fe3c6;                   /* jade that still reads on navy */
+  --jadeInk: light-dark(#0a7a63, #6fe3c6);/* jade dark enough to read as text on paper */
+  --sage: light-dark(#e4f2ee, #10242c);   /* pale panels */
+  --rule: light-dark(#cfe0da, #1f3741);
+  --muted: light-dark(#4a6168, #9bb4b2);
+  --accent: var(--jade);
+  --onAccent: #04261f;                    /* text on a jade button */
+  --mark: light-dark(#c3f0e2, #c3f0e2);   /* the "sample" badge */
+  --onMark: #073b2e;
 }
 :root[data-theme=light]{color-scheme: light}
 :root[data-theme=dark]{color-scheme: dark}
@@ -44,7 +55,9 @@ html{scroll-padding-top:80px}
   padding:14px max(5vw,18px);
 }
 .masthead a{text-decoration:none}
-.wordmark{font-family:"Source Serif 4",Georgia,serif;font-size:21px;font-weight:600;margin-right:auto}
+.wordmark{display:flex;align-items:center;gap:10px;font-family:"Source Serif 4",Georgia,serif;
+  font-size:21px;font-weight:600;margin-right:auto}
+.wordmark img{width:34px;height:34px;border-radius:8px;background:#fff;flex:none}
 .masthead nav{display:flex;gap:20px;font-size:15px}
 .masthead nav a{opacity:.85;padding:6px 0}
 .masthead nav a:hover{opacity:1;text-decoration:underline}
@@ -53,20 +66,20 @@ html{scroll-padding-top:80px}
 .hero{background:var(--deep);color:var(--onDeep);display:grid;gap:clamp(24px,3vw,48px);
   grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}
 .hero h1{max-width:16ch}
-.kicker{font-size:14px;letter-spacing:.06em;text-transform:none;color:#9fd9bd;margin-bottom:14px}
-.lede{font-size:17px;max-width:62ch;color:#dceee2}
+.kicker{font-size:14px;letter-spacing:.06em;text-transform:none;color:var(--jadeLight);margin-bottom:14px}
+.lede{font-size:17px;max-width:62ch;color:var(--onDeepSoft)}
 .herolinks{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:22px}
-.cta{display:inline-block;background:var(--accent);color:#1a0d09;text-decoration:none;
+.cta{display:inline-block;background:var(--accent);color:var(--onAccent);text-decoration:none;
   font-weight:600;padding:12px 18px;border-radius:4px;min-height:44px;line-height:20px}
 .cta:hover{filter:brightness(1.06)}
-.plain{color:#9fd9bd;padding:12px 0;min-height:44px;display:inline-block}
+.plain{color:var(--jadeLight);padding:12px 0;min-height:44px;display:inline-block}
 .narrowhero{display:block}
 .narrowhero .lede{max-width:58ch}
 .problemhero{display:block}
-.problemhero .meta{color:#9fd9bd}
+.problemhero .meta{color:var(--jadeLight)}
 
 /* ranking cards */
-.ranking .meta{color:#9fd9bd;margin-bottom:10px}
+.ranking .meta{color:var(--jadeLight);margin-bottom:10px}
 .cards{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .card{display:flex;gap:14px;align-items:flex-start;background:var(--bg);color:var(--ink);
   border-radius:6px;padding:14px 16px}
@@ -78,9 +91,9 @@ html{scroll-padding-top:80px}
 .card h3 a{text-decoration:none}
 .card h3 a:hover{text-decoration:underline;text-decoration-color:var(--accent)}
 .meta{font-size:13.5px;color:var(--muted);margin:0 0 .4em}
-.tag{background:var(--mark);color:#201c00;font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:3px}
+.tag{background:var(--mark);color:var(--onMark);font-size:11.5px;font-weight:700;padding:1px 6px;border-radius:3px}
 .bar{height:7px;background:var(--sage);border-radius:4px;overflow:hidden;margin:0 0 10px}
-.bar span{display:block;height:100%;background:var(--deep)}
+.bar span{display:block;height:100%;background:var(--jade)}
 .bands{display:flex;flex-wrap:wrap;gap:8px;margin:0}
 .pill{font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--rule)}
 .pill.likelihood.worth_trying{background:var(--deep);color:var(--onDeep);border-color:var(--deep)}
@@ -88,7 +101,7 @@ html{scroll-padding-top:80px}
 .pill.likelihood.long_shot{background:transparent;color:var(--muted)}
 .pill.likelihood.no_known_path{background:transparent;color:var(--muted);border-style:dashed}
 .pill.impact{background:transparent;color:var(--muted)}
-.pill.none{background:var(--accent);color:#1a0d09;border-color:var(--accent)}
+.pill.none{background:var(--accent);color:var(--onAccent);border-color:var(--accent)}
 
 /* sections */
 .sectiontitle{margin-bottom:.3em}
@@ -116,8 +129,8 @@ html{scroll-padding-top:80px}
 .side .cta{margin-top:6px}
 .placeholder{color:var(--muted);border-left:3px solid var(--accent);padding-left:12px}
 .rel{background:rgba(255,255,255,.1);border-left:3px solid var(--accent);padding:10px 14px;max-width:70ch}
-.rel a{color:#9fd9bd}
-.sampleflag{display:inline-block;background:var(--mark);color:#201c00;font-size:14px;
+.rel a{color:var(--jadeLight)}
+.sampleflag{display:inline-block;background:var(--mark);color:var(--onMark);font-size:14px;
   padding:6px 10px;border-radius:4px;margin:0 0 1em}
 .copyrow{margin:0 0 .6em}
 .copy{font:600 15px Inter,sans-serif;background:var(--deep);color:var(--onDeep);border:0;
@@ -144,8 +157,8 @@ pre{background:var(--sage);padding:16px;border-radius:6px;font-size:13.5px;line-
 /* footer */
 .foot{background:var(--deep);color:var(--onDeep)}
 .notice{max-width:70ch;font-size:15.5px;border-left:3px solid var(--accent);padding-left:14px}
-.smallprint{font-size:13.5px;color:#9fd9bd;max-width:70ch;margin:0}
-.smallprint a,.foot a{color:#9fd9bd}
+.smallprint{font-size:13.5px;color:var(--jadeLight);max-width:70ch;margin:0}
+.smallprint a,.foot a{color:var(--jadeLight)}
 
 @media (max-width:860px){
   .hero,.columns{grid-template-columns:minmax(0,1fr)}
@@ -159,7 +172,7 @@ pre{background:var(--sage);padding:16px;border-radius:6px;font-size:13.5px;line-
   padding:16px 18px;text-decoration:none;display:block}
 .choose a:hover{background:rgba(255,255,255,.14)}
 .choose h2{font-size:19px;margin-bottom:.35em;color:var(--onDeep)}
-.choose p{font-size:15px;color:#dceee2;margin:0}
+.choose p{font-size:15px;color:var(--onDeepSoft);margin:0}
 .openlist{font-size:15.5px}
 .openlist li{margin-bottom:.3em}
 
@@ -167,8 +180,8 @@ pre{background:var(--sage);padding:16px;border-radius:6px;font-size:13.5px;line-
 .addapproach{background:var(--deep);color:var(--onDeep);border-radius:6px;padding:22px 24px;
   margin-top:34px;max-width:1240px}
 .addapproach h2{color:var(--onDeep);margin-bottom:.4em}
-.addapproach p{max-width:70ch;color:#dceee2}
+.addapproach p{max-width:70ch;color:var(--onDeepSoft)}
 .addapproach .cta{margin-right:14px}
-.plain.dark{color:#9fd9bd}
+.plain.dark{color:var(--jadeLight)}
 
 .narrowhero h1{max-width:24ch}
