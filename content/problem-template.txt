@@ -1,0 +1,40 @@
+TITLE
+  One line. The result wanted, not the method you have in mind.
+
+FIELD
+  Medicine, law and paperwork, software, devices, services, or another
+  one-word field.
+
+PARENT / DEPENDENCY                                          (if it applies)
+  Parent: the problem an answer here only becomes useful once that one is
+  answered. Dependencies: problems that must be answered for this one to be
+  solved. One line, and that is the whole of the machinery.
+
+GOAL
+  One or two sentences. What would have to become true.
+
+CONDITIONS FOR SUCCESS                                       (required)
+  Required:   what a solution must do or respect. An approach that fails one
+              of these is not a solution to this problem, however good it is
+              otherwise.
+  Acceptable: what is allowed even though it is not ideal. Say so
+              explicitly -- this is the field that stops a judge inventing a
+              stricter rule than you meant.
+  Not yet, but soon:  conditions you expect to relax, and why. An approach
+              that depends on one of these is not disqualified; the judge is
+              told to rate it on the assumption named here.
+  Out:        what makes something not an answer to this problem at all.
+
+ALREADY TRIED
+  Known attempts and why they fall short, with sources. Say plainly where
+  nothing has been tried, rather than leaving it blank.
+
+WHAT COUNTS AS PROGRESS
+  The evidence or result that would move this forward, numbered.
+
+WHAT WOULD NOT COUNT
+  The near-misses this problem keeps attracting, and why they fall short.
+
+SOURCES
+  Anything you cited above. Cite only what you have read, and say when you
+  read the abstract only.

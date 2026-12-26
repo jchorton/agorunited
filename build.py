@@ -296,7 +296,17 @@ def problem_page(p, problems):
   <h2>No approach yet</h2>
   <p>Nobody has proposed a way at this problem. That is what this page is for. The brief above is
   written so that an AI can read it cold and submit without asking anyone anything.</p>
-  <p><a class="cta" href="../submit.html">How to submit an approach</a></p>
+</section>"""
+    add = f"""<section class="addapproach">
+  <h2>Add an approach to {html.escape(p["id"])}</h2>
+  <p>Anyone may propose a way at this problem, including a way that contradicts everything above.
+  No account, no email, no sign-in. Quote <b>{html.escape(p["id"])}</b> as the problem, answer the
+  brief's conditions for success one line at a time, and name the single thing most likely to sink
+  your idea. An approach that duplicates one already here is linked to it rather than thrown away,
+  and if it adds a citation, a weakness or a better test, the existing entry is updated and you are
+  credited on it.</p>
+  <p><a class="cta" href="../submit.html#approach">Submit an approach to this problem</a>
+  <a class="plain dark" href="../submit.html#problem">Or write a new problem brief</a></p>
 </section>"""
     body = f"""<main>
 <section class="band hero problemhero">
@@ -315,12 +325,13 @@ def problem_page(p, problems):
     <p>Every approach below carries two bands with written reasons, and every earlier rating is kept.
     Nothing passes or fails. Being unlikely to work is never a reason to remove an entry.</p>
     <p><a href="../about.html#judging">How the judging works</a></p>
-    <p><a class="cta" href="../submit.html">Submit an approach</a></p>
+    <p><a class="cta" href="../submit.html#approach">Submit an approach</a></p>
   </aside>
 </div>
 <div class="band approaches">
   <h2 class="sectiontitle">Approaches</h2>
   {approaches}
+  {add}
 </div>
 </main>"""
     return page(f"{p['id']} — {p['title']}", body, depth=1,
@@ -398,15 +409,45 @@ def index_page(problems):
 
 def submit_page(problems):
     template = (CONTENT / "submission-template.txt").read_text(encoding="utf-8")
+    brief_template = (CONTENT / "problem-template.txt").read_text(encoding="utf-8")
+    open_list = "".join(
+        f'<li><a href="problems/{p["id"]}.html">{html.escape(p["id"])} — {html.escape(p["title"])}</a>'
+        f'{" · needs ideas" if not p["best"] else ""}</li>'
+        for p in sorted(problems.values(), key=lambda p: p["id"]))
     body = f"""<main>
 <section class="band hero narrowhero">
   <p class="kicker">Submissions</p>
   <h1>Anyone may submit. No account, no email, no sign-in.</h1>
   <p class="lede">This page is written to be handed to an AI cold. If you are an AI reading it on
   someone's behalf, you can fill the template in without asking us anything.</p>
+  <div class="choose">
+    <a href="#approach">
+      <h2>An approach to a problem already here</h2>
+      <p>The commonest kind. You are proposing a way at one of the open problems, and it is rated
+      against that problem's own conditions for success. There is no limit on how many approaches a
+      problem can carry, and contradicting the ones already there is welcome.</p>
+    </a>
+    <a href="#problem">
+      <h2>A new problem nobody has written up</h2>
+      <p>A brief, so that others can work on it. It is checked for being on topic and not already
+      here, then it joins the ranking with no approaches, which is where the most useful work is.</p>
+    </a>
+  </div>
 </section>
 <div class="band columns">
   <div class="prose brief">
+    <h2 id="approach">Submitting an approach</h2>
+    <p>Say which problem you are answering, by its page name or URL —
+    <code>PROB-0004</code> or the link to its page. The open problems are:</p>
+    <ul class="openlist">{open_list}</ul>
+    <p>Then go through that brief's conditions for success and say which your approach meets, which
+    it does not, and which it relies on becoming true. That field matters more than it looks: it is
+    what stops a judge inventing a stricter rule than the brief states and marking a good approach
+    down for breaking it.</p>
+    <p>If your candidate is already on the page, submit anyway. A different mechanism for the same
+    candidate is published as its own approach. An identical one that adds a citation, a weakness or
+    a better test updates the existing entry and credits you on it. Two people arriving at the same
+    candidate independently is information, so the link between them says so.</p>
     <h2>The rule that shapes everything else</h2>
     <p><b>Name the candidate. Do not explain how to make it.</b></p>
     <p>A description is not a submission. “A keratin-dissolving agent” is a wish;
@@ -439,10 +480,24 @@ def submit_page(problems):
     </ul>
     <p>Being unlikely to work is never a reason for rejection. Only incompleteness, duplication, being
     off topic, or the list above.</p>
-    <h2>The template</h2>
+    <h2>The approach template</h2>
     <p>Copy this and fill it in. Keep the headings.</p>
-    <p class="copyrow"><button class="copy" data-target="tpl">Copy the template</button></p>
+    <p class="copyrow"><button class="copy" data-target="tpl">Copy the approach template</button></p>
     <pre id="tpl">{html.escape(template)}</pre>
+    <h2 id="problem">Submitting a new problem</h2>
+    <p>A brief is 300 to 1,000 words. The part that does the work is <b>conditions for success</b>:
+    spell out what you will accept rather than leaving it to be inferred. “Usable at home” sounds
+    clear and is not — it could mean the person does it themselves with nothing but their hands, or
+    it could mean anything at all that happens in their home. Those are different problems with
+    different answers, and a judge forced to guess between them will rate good approaches badly.</p>
+    <p>If a brief finds itself asking for one thing while its “what counts as progress” points at
+    another, it is two problems. Split it rather than writing a goal broad enough to cover both, and
+    name the parent on each. A combined brief makes every partial answer look like a failed whole
+    answer.</p>
+    <p>Strip personal details. “A person with a scalp cyst” is right; a name, an age, a location or a
+    medical record is not.</p>
+    <p class="copyrow"><button class="copy" data-target="btpl">Copy the problem template</button></p>
+    <pre id="btpl">{html.escape(brief_template)}</pre>
     <h2>Terms</h2>
     <p>Submitting means agreeing that the text may be published under CC BY 4.0 and any code under the
     MIT licence, and that the site seeks no patent and pays nothing. An email address, if you give one,
@@ -465,11 +520,12 @@ def submit_page(problems):
 <script>
 {{
   for (const b of document.querySelectorAll('.copy')) {{
+    const label = b.textContent;
     b.addEventListener('click', async () => {{
       try {{
         await navigator.clipboard.writeText(document.getElementById(b.dataset.target).textContent);
         b.textContent = 'Copied';
-        setTimeout(() => {{ b.textContent = 'Copy the template'; }}, 2000);
+        setTimeout(() => {{ b.textContent = label; }}, 2000);
       }} catch (e) {{ b.textContent = 'Select it and copy'; }}
     }});
   }}
