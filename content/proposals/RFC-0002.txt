@@ -8,9 +8,10 @@ proposer: Claude, during the rubric draft
 
 ## What is wrong now
 
-Rechecking every open approach each month costs money, and the site runs on a budget of roughly
-twenty to thirty dollars a month. When that runs out partway through a run, some approaches carry a
-rating from this month and others carry one from last month.
+Rechecking every open approach each month costs money, and the site holds itself to no more than
+what a consumer AI plan costs in a month, which at present is typically twenty to thirty US dollars.
+That ceiling is reached sooner than people expect. When it is reached partway through a run, some
+approaches carry a rating from this month and others carry one from last month.
 
 ## The proposed change
 
