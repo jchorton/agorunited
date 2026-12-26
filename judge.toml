@@ -1,0 +1,76 @@
+# Settings for the screening and judging jobs. No secrets here: this
+# repository is public. API keys are read from the environment only, from the
+# variable named below.
+#
+# Changing the provider or the model is a change to this file alone. The
+# judging logic does not know which company answers, and the judge's
+# instructions are in judge/prompts/judge.txt, not in the code, so a provider
+# change cannot quietly change what a rating means.
+
+[judge]
+provider = "xai"                 # a module name in judge/providers/
+model = "grok-4.7"
+key_variable = "XAI_API_KEY"
+temperature = 0
+max_output_tokens = 900
+timeout_seconds = 180
+
+# The screen decides publication, not a band, so it may run on a cheaper model.
+# The judge's model must NOT be switched for cheapness: see "ceiling" below.
+[screen]
+provider = "xai"
+model = "grok-4.7"
+key_variable = "XAI_API_KEY"
+temperature = 0
+max_output_tokens = 400
+timeout_seconds = 120
+
+# The second opinion. Left off until the owner turns it on: it needs a second
+# provider's key and its spending comes out of the same ceiling.
+[second_opinion]
+enabled = false
+provider = "anthropic"
+model = "claude-opus-5-6"
+key_variable = "ANTHROPIC_API_KEY"
+temperature = 0
+max_output_tokens = 900
+top_approaches = 5
+
+[spend]
+# United States dollars. The job stops when a run would take the month past
+# this. It does not rely on the provider to stop it: xAI documents no per-key
+# spending cap.
+monthly_ceiling = 25.00
+# Refuses to start a run if less than this is left, rather than stopping in the
+# middle of one problem's approaches.
+reserve = 0.50
+# Alert the owner if the paused recheck queue has not cleared in this long.
+alert_after_months = 3
+
+# Prices per million tokens, for the ledger's arithmetic. Check them when a
+# model changes: a wrong price here means a ceiling that is not where it looks.
+# xAI list prices, read 2026-12-26.
+[prices."grok-4.7"]
+input = 2.00
+cached_input = 0.50
+output = 6.00
+
+[prices."grok-4.6"]
+input = 2.00
+cached_input = 0.50
+output = 6.00
+
+[prices."grok-4-fast"]
+input = 0.20
+cached_input = 0.05
+output = 0.50
+
+[prices."claude-opus-5-6"]
+input = 15.00
+cached_input = 1.50
+output = 75.00
+
+[prices."offline"]
+input = 0.0
+cached_input = 0.0
+output = 0.0
