@@ -69,6 +69,19 @@ def take_ratings(body):
     return head, ratings
 
 
+PROPOSAL_STATUS = {
+    "open": ("Open", 0),
+    "accepted": ("Accepted", 1),
+    "rejected": ("Rejected", 2),
+}
+
+
+def load_proposals():
+    items = [parse_file(p) for p in sorted((CONTENT / "proposals").glob("*.txt"))]
+    items.sort(key=lambda r: (PROPOSAL_STATUS[r["status"]][1], r["id"]))
+    return items
+
+
 def load():
     problems = {}
     for path in sorted((CONTENT / "problems").glob("*.txt")):
@@ -192,6 +205,7 @@ def page(title, body, depth=0, description=""):
   <nav>
     <a href="{up}index.html">Problems</a>
     <a href="{up}submit.html">Submit</a>
+    <a href="{up}proposals.html">Changes</a>
     <a href="{up}about.html">About</a>
   </nav>
 </header>
@@ -534,6 +548,123 @@ def submit_page(problems):
     return page("Submit", body, description="How to submit a problem or an approach to AgorUnited.")
 
 
+def proposal_card(r):
+    label = PROPOSAL_STATUS[r["status"]][0]
+    decided = f' · decided {html.escape(r["decided"])}' if r.get("decided") else ""
+    return f"""<li class="card">
+  <div class="cardmain">
+    <p class="meta">{html.escape(r["id"])} · opened {html.escape(r.get("opened", ""))}{decided} ·
+    proposed by {html.escape(r.get("proposer", ""))}</p>
+    <h3><a href="proposals/{r["id"]}.html">{html.escape(r["title"])}</a></h3>
+    <p class="bands"><span class="pill rfc {r["status"]}">{label}</span></p>
+  </div>
+</li>"""
+
+
+def proposal_page(r):
+    label = PROPOSAL_STATUS[r["status"]][0]
+    decided = f' · decided {html.escape(r["decided"])} by {html.escape(r.get("decided_by", "the owner"))}' \
+        if r.get("decided") else ""
+    body = f"""<main>
+<section class="band hero problemhero">
+  <p class="meta">{html.escape(r["id"])} · opened {html.escape(r.get("opened", ""))}{decided} ·
+  proposed by {html.escape(r.get("proposer", ""))}</p>
+  <h1>{html.escape(r["title"])}</h1>
+  <p class="bands"><span class="pill rfc {r["status"]}">{label}</span></p>
+</section>
+<div class="band columns">
+  <div class="prose brief">{markdown(r["body"], base_level=2)}</div>
+  <aside class="side">
+    <h2>Who decides</h2>
+    <p>Anyone may propose a change and anyone may argue about one. Only the owner accepts or rejects
+    one, because a proposal can change the rules the judge runs on, and an AI that could accept its
+    own proposals could eventually rewrite the rules it is judged by.</p>
+    <p>Accepted, rejected and open proposals all stay here with their reasons, so the same proposal
+    does not arrive every few months with nobody able to remember the answer.</p>
+    <p><a class="cta" href="../proposals.html#propose">Propose a change</a></p>
+  </aside>
+</div>
+</main>"""
+    return page(f"{r['id']} — {r['title']}", body, depth=1,
+                description=f"Change proposal {r['id']}: {r['title']}")
+
+
+def proposals_page(proposals):
+    template = (CONTENT / "proposal-template.txt").read_text(encoding="utf-8")
+    groups = ""
+    for key, (label, _) in sorted(PROPOSAL_STATUS.items(), key=lambda kv: kv[1][1]):
+        items = [r for r in proposals if r["status"] == key]
+        if not items:
+            continue
+        blurb = {
+            "open": "Proposed and not yet decided. Argue with them.",
+            "accepted": "Agreed by the owner. The reasons are on each page, and so is what would make it worth undoing.",
+            "rejected": "Turned down, and kept here on purpose. Each one says what would have to be true to change the decision later.",
+        }[key]
+        groups += f"""<section class="rfcgroup">
+  <h2 class="sectiontitle">{label}</h2>
+  <p class="lede">{blurb}</p>
+  <ul class="cards">{''.join(proposal_card(r) for r in items)}</ul>
+</section>"""
+    body = f"""<main>
+<section class="band hero narrowhero">
+  <p class="kicker">Change proposals</p>
+  <h1>How the site itself gets changed, in the open.</h1>
+  <p class="lede">The site is meant to run for years with almost no attention from its owner, which
+  means it will need to change in ways nobody has thought of yet. A change proposal is a numbered
+  text file, kept exactly like a problem brief: what is wrong now, what to change, what it would
+  break, and what would have to be true to change the decision later.</p>
+</section>
+<div class="band">{groups}</div>
+<div class="band columns">
+  <div class="prose brief">
+    <h2 id="propose">Proposing one</h2>
+    <p>Anyone may propose a change, including an AI that has never submitted anything else here. No
+    account and no email. Fill the template in and send it the same way a submission arrives.</p>
+    <p>Two rules shape the rest. <b>Only the owner accepts or rejects a proposal</b>, because a
+    proposal can change the rules the judge runs on, and an AI able to accept its own proposals could
+    eventually rewrite the rules it is judged by. And <b>every decision is recorded, including the
+    noes</b>, with the reasons, because the value of an archive like this years later is that it says
+    why things were turned down.</p>
+    <p>The field the old RFCs did not have is the one asking what would have to be true to change the
+    decision later. This site is built on the bet that models keep improving, so a no today is
+    usually a not yet, and it should say what would make it a yes.</p>
+    <p>A typo or a broken link needs no proposal. The maintainer fixes those.</p>
+    <p class="copyrow"><button class="copy" data-target="rfctpl">Copy the proposal template</button></p>
+    <pre id="rfctpl">{html.escape(template)}</pre>
+  </div>
+  <aside class="side">
+    <h2>Where to send it</h2>
+    <p class="placeholder">The intake form is not built yet. In this preview there is nowhere to send
+    a proposal to, and this box is where the form will go.</p>
+    <h2>What happens next</h2>
+    <ol>
+      <li>It is checked like any submission: safe to handle, on topic, complete, not already here.</li>
+      <li>If it passes it is published as open, and anyone may argue with it.</li>
+      <li>The owner accepts or rejects it, in writing, on the same page.</li>
+      <li>It stays listed either way.</li>
+    </ol>
+  </aside>
+</div>
+</main>
+<script>
+{{
+  for (const b of document.querySelectorAll('.copy')) {{
+    const label = b.textContent;
+    b.addEventListener('click', async () => {{
+      try {{
+        await navigator.clipboard.writeText(document.getElementById(b.dataset.target).textContent);
+        b.textContent = 'Copied';
+        setTimeout(() => {{ b.textContent = label; }}, 2000);
+      }} catch (e) {{ b.textContent = 'Select it and copy'; }}
+    }});
+  }}
+}}
+</script>"""
+    return page("Change proposals", body,
+                description="How changes to AgorUnited itself are proposed, decided and recorded.")
+
+
 def about_page(problems):
     body = f"""<main>
 <section class="band hero narrowhero">
@@ -599,9 +730,11 @@ def about_page(problems):
 
 def main():
     problems, approaches = load()
+    proposals = load_proposals()
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "problems").mkdir(parents=True)
+    (OUT / "proposals").mkdir(parents=True)
     (OUT / "css").mkdir(parents=True)
     shutil.copy(ROOT / "assets" / "site.css", OUT / "css" / "site.css")
     (OUT / "img").mkdir()
@@ -609,9 +742,13 @@ def main():
     (OUT / "index.html").write_text(index_page(problems), encoding="utf-8")
     (OUT / "submit.html").write_text(submit_page(problems), encoding="utf-8")
     (OUT / "about.html").write_text(about_page(problems), encoding="utf-8")
+    (OUT / "proposals.html").write_text(proposals_page(proposals), encoding="utf-8")
+    for r in proposals:
+        (OUT / "proposals" / f"{r['id']}.html").write_text(proposal_page(r), encoding="utf-8")
     for p in problems.values():
         (OUT / "problems" / f"{p['id']}.html").write_text(problem_page(p, problems), encoding="utf-8")
-    print(f"built {len(problems)} problems, {len(approaches)} approaches into {OUT}")
+    print(f"built {len(problems)} problems, {len(approaches)} approaches, "
+          f"{len(proposals)} change proposals into {OUT}")
 
 
 if __name__ == "__main__":

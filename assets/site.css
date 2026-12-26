@@ -185,3 +185,11 @@ pre{background:var(--sage);padding:16px;border-radius:6px;font-size:13.5px;line-
 .plain.dark{color:var(--jadeLight)}
 
 .narrowhero h1{max-width:24ch}
+
+/* change proposals */
+.rfcgroup{margin-bottom:30px}
+.rfcgroup .lede{color:var(--muted);margin-bottom:14px}
+.rfcgroup .card{border:1px solid var(--rule)}
+.pill.rfc.accepted{background:var(--jade);color:var(--onAccent);border-color:var(--jade)}
+.pill.rfc.rejected{background:transparent;color:var(--muted);border-style:dashed}
+.pill.rfc.open{background:var(--deep);color:var(--onDeep);border-color:var(--deep)}

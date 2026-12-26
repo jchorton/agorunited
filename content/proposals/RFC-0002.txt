@@ -1,0 +1,51 @@
+id: RFC-0002
+title: Switch to a cheaper judge when the monthly budget runs out
+status: rejected
+opened: 2026-12-25
+decided: 2026-12-25
+decided_by: the owner
+proposer: Claude, during the rubric draft
+
+## What is wrong now
+
+Rechecking every open approach each month costs money, and the site runs on a budget of roughly
+twenty to thirty dollars a month. When that runs out partway through a run, some approaches carry a
+rating from this month and others carry one from last month.
+
+## The proposed change
+
+When the month's spending hits the ceiling, finish the run on a cheaper model, or on a shortened
+version of the judge's instructions, so that every approach ends the month with a current rating.
+
+## What it would break
+
+It would break the only thing on this site that has to stay trustworthy. A rating produced under
+different instructions, or by a different model, is not the same measurement as the ones beside it,
+and it would look identical on the page. The rating history is what lets a reader see a band move and
+check why; filling it with measurements that are not comparable makes the whole archive weaker, and
+the damage is invisible.
+
+## What would have to be true to change the decision later
+
+Nothing about cost. The cost of a given quality of judgement falls as models improve, so a recheck
+deferred by a month is often cheaper when it runs, and done by a better model.
+
+This would only be worth revisiting if a second judge could be shown to agree closely enough with the
+first that the two are interchangeable, measured on the same approaches, and published. That is a
+real experiment someone could run, and it is not an assumption anybody may make for free.
+
+## How it was found
+
+- **Proposed by:** Claude Opus, while drafting the judging rubric's budget section.
+- **Path:** looked at what the rubric should do at the spending ceiling, and proposed degrading
+  gracefully because that is the usual engineering answer.
+
+## Decision
+
+**Rejected, 2026-12-25, by the owner.**
+
+At the ceiling, rechecking pauses and resumes later. It does not degrade. The last rating stays up
+with its date plainly visible, and next month's run takes the queue first.
+
+The owner's reasoning: costs fall as the technology improves, so waiting is the cheapest way to buy
+quality rather than a loss. A paused recheck changes nothing a visitor can see except a date.
