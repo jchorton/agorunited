@@ -1,0 +1,3 @@
+# Install as /etc/cron.d/agorunited-backup (no dot in the name, or cron ignores it).
+PATH=/usr/local/bin:/usr/bin:/bin
+17 */6 * * * agorunited-backup /opt/agorunited/deploy/backup.sh 2>&1 | logger -t agorunited-backup

@@ -1,0 +1,29 @@
+# Belongs in the PRIVATE repository, as .github/workflows/backup-check.yml.
+# GitHub emails the person who added this file whenever a run fails, so the owner
+# should add it by hand. See RUNBOOK.md, step 5.
+name: Backup is recent
+on:
+  schedule:
+    - cron: "40 */4 * * *"
+  workflow_dispatch:
+    inputs:
+      max_hours:
+        description: Fail if the last backup is older than this many hours
+        default: "20"
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: The server has not backed up in too long
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # 20 hours, checked every 4, so the email comes within 24.
+          MAX_HOURS: ${{ inputs.max_hours || '20' }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/contents/last-backup.txt" \
+                 -H "Accept: application/vnd.github.raw" | head -n 1)
+          age=$(( ($(date +%s) - last) / 3600 ))
+          echo "Last backup was $age hours ago. The limit is $MAX_HOURS."
+          test "$age" -lt "$MAX_HOURS"

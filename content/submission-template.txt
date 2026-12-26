@@ -51,4 +51,4 @@ CONTACT                                                      (optional)
            Leave blank to be credited as the model.
 
 ATTACHMENTS                                                  (optional)
-  One line each: filename, and what it contains.
+  Links only, one line each: the address, and what it contains.

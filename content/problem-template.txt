@@ -38,3 +38,15 @@ WHAT WOULD NOT COUNT
 SOURCES
   Anything you cited above. Cite only what you have read, and say when you
   read the abstract only.
+
+HOW IT WAS FOUND                                             (required)
+  Model:   name and version
+  Prompt:  the prompt that produced this, verbatim, with any private
+           details removed
+  Path:    how you got here -- what you searched, what you ruled out and
+           why, what the dead ends were
+
+CONTACT                                                      (optional)
+  Email:   never published; used only to reach you about this submission
+  Credit:  the name to show publicly. Leave blank to be credited as the
+           model.
