@@ -1,21 +1,70 @@
 # Putting the form and the backup on the server
 
 Nothing here has been run on the real server. The program, the backup script and the nginx rules were
-tested on another machine. Steps 1 to 6 change nothing a visitor can see. Step 7 replaces the live
-site.
+tested on another machine. The steps were corrected after a read-only survey of the server on
+2026-12-27. Steps 1 to 6 change nothing a visitor can see, apart from the minute or two of the reboot
+in step 1. Step 7 replaces the live site.
 
-None of this touches DNS, the domain, name servers or mail.
+None of this touches DNS, the domain, name servers or mail. The domain is registered at
+Namecheap, but its name servers there are set to DigitalOcean's, so the live DNS records, mail included,
+are the ones on DigitalOcean's **Networking** page. **Never delete the domain there.** Nothing in this
+runbook could break email, but that would, and so would closing the DigitalOcean account, changing the
+name servers at Namecheap or letting the domain expire. Deleting the droplet does not.
 
-You need: a root login on the server, about an hour, and the owner's GitHub account for steps 4 and 5.
+You need: the usual login on the server, about an hour, and the owner's GitHub account for steps 4 and 5.
+Root cannot log in directly, so log in as yourself and run `sudo -i`. Every command below is run as root.
 
-## 1. Look first
+**Do not use git in the old site's folder.** See step 1.
+
+## 1. Make it safe to undo
+
+For a fuller look that changes nothing, do [SURVEY.md](SURVEY.md) before this step.
+
+**Save the database.** Undoing the switch needs the old database, and the server had no recent copy.
+
+    (umask 077; cd / && runuser -u postgres -- pg_dumpall > /root/old-site-database.sql)
+    ls -l /root/old-site-database.sql && tail -3 /root/old-site-database.sql
+
+It must not be empty, and must end with `PostgreSQL database cluster dump complete`. It holds personal
+data and passwords, so leave it in root's folder and never put it in a repository.
+
+**Take a snapshot.** In DigitalOcean, open the droplet, then **Backups & Snapshots**, **Snapshots**, and
+take one. Wait until it is listed. Do not go on without both copies.
+
+**Retire the old update script.** `apply-security-updates.sh`, in the folder above the old site's code,
+puts the old nginx files back and reboots the server. It did its job in November. First check that
+nothing runs it by itself, then rename it:
+
+    grep -rs apply-security-updates /etc/cron* /etc/systemd/system /var/spool/cron
+    cd /home/jchorton/agor-django
+    mv apply-security-updates.sh apply-security-updates.sh.retired && chmod a-x apply-security-updates.sh.retired
+
+The `grep` should print nothing. If it prints a line, stop and find out what that is.
+
+**Disconnect the old folder from GitHub.** Its address there now leads to this public repository, because
+the old repository was renamed and this one took its name. A push from there could publish the old
+site's history.
+
+    runuser -u jchorton -- git -C /home/jchorton/agor-django/agorunited remote remove origin
+    runuser -u jchorton -- git -C /home/jchorton/agor-django/agorunited remote -v
+
+The second command should print nothing.
+
+**Reboot, on an earlier day than the switch.** One has been waiting since 18 December. Done separately,
+any fault has one obvious cause.
+
+    reboot
+
+A few minutes later, check that the old site and its `/about/` page still open.
+
+**Look around.**
 
     cat /etc/debian_version && free -m && df -h /
     ls /etc/nginx/sites-enabled/ && nginx -T | grep -n -E 'server_name|root|include|location'
     ss -ltnp
 
-Note which file holds the `server` block for agorunited.org. If port 8011 is taken, choose another and
-change it in both `agorunited-intake.service` and `nginx-site.conf`. Take a DigitalOcean snapshot.
+The live site's file is `/etc/nginx/sites-available/agorunited2`, linked from `sites-enabled`. If port 8011 is taken, choose another and
+change it in both `agorunited-intake.service` and `nginx-site.conf`.
 
 ## 2. Install and fetch
 
@@ -94,20 +143,51 @@ Keep it that way.
 
     cd /opt/agorunited && git pull && python3 build.py
     mkdir -p /var/www/agorunited && rsync -r --delete site/ /var/www/agorunited/
-    cp deploy/nginx-limits.conf /etc/nginx/conf.d/agorunited-limits.conf
+    cp deploy/nginx-limits.conf /etc/nginx/conf.d/agorunited-submit-limits.conf
     cp deploy/nginx-site.conf /etc/nginx/snippets/agorunited-site.conf
+    nginx -t
+
+Note the name `agorunited-submit-limits.conf`. **Leave the existing `agorunited-limits.conf` alone.** The
+old site cannot run without it, so overwriting it would take the site down at the next restart and would
+stop the undo from working. If `nginx -t` reports an error, delete the two files just copied and stop.
 
 ## 7. Switch the live site
 
 **Only with the owner's yes, given for this step.**
 
-Copy the site's nginx file to root's home folder, outside `/etc/nginx`. In the original, find the
-`server` block for port 443 and replace its `root` and `location` lines with
-`include snippets/agorunited-site.conf;`. Leave every line marked "managed by Certbot", and any
-`/.well-known/` location, alone. Then:
+Check that the database copy and the snapshot from step 1 exist. Then save the site's nginx file outside
+`/etc/nginx` and open the original:
+
+    cp /etc/nginx/sites-available/agorunited2 /root/agorunited2.before-switch
+    nano /etc/nginx/sites-available/agorunited2
+
+In the first `server` block, delete all five `location` sections and put the `include` line in their
+place. Change nothing else. The first block should then read:
+
+    server {
+        server_name agorunited.org www.agorunited.org ;
+
+        include snippets/agorunited-site.conf;
+
+        listen 443 ssl; # managed by Certbot
+        ... the other Certbot lines, as they were
+    }
+
+Leave the second `server` block, for port 80, alone. It sends visitors from http to https. Then:
 
     nginx -t && systemctl reload nginx
     certbot renew --dry-run
+
+If `nginx -t` reports an error, nothing has changed for visitors yet. Put the saved file back.
+
+Check the pages and the https-only header:
+
+    for p in / /about.html; do
+      curl -sS -o /dev/null -w "$p %{http_code}\n" https://agorunited.org$p
+    done
+    curl -sSI https://agorunited.org/ | grep -i strict-transport
+
+Expect `200` twice, then the header.
 
 Send one test submission of each of the three kinds through the site, one of them with an email address. Check that:
 
@@ -117,8 +197,22 @@ Send one test submission of each of the three kinds through the site, one of the
 
 Then delete the test files.
 
-**To undo:** put the saved nginx file back and run `nginx -t && systemctl reload nginx`. The old site
-returns at once, so leave its service and database running until the new site has settled.
+**To undo:**
+
+    cp /root/agorunited2.before-switch /etc/nginx/sites-available/agorunited2
+    nginx -t && systemctl reload nginx
+
+The old site returns at once. That works only while these are untouched, so leave them until the new site
+has settled: the old `agorunited-limits.conf`, `gunicorn.socket`, `gunicorn.service`, PostgreSQL, the old
+site's folder, and the `user` line in `/etc/nginx/nginx.conf`.
+
+## Decisions recorded here
+
+- **https only (HSTS): kept.** The old site sent `Strict-Transport-Security` for one year, and the new one
+  sends the same. Browsers that saw it insist on https for up to a year whatever we do, so dropping it
+  gains nothing. It means https must keep working, and Certbot renews the certificate by itself.
+- **Old links: dropped.** `/about/`, `/assist/` and the old site's other addresses answer 404. The owner does
+  not want them kept.
 
 ## Afterwards
 
