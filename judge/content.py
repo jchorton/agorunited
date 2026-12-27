@@ -13,6 +13,7 @@ from pathlib import Path
 import build
 
 LETTERS = "abcdefghijklmnopqrstuvwxyz"
+ADDRESS = re.compile(r"(?<!\bgit)@[\w-]+(\.[\w-]+)*\.[A-Za-z]{2,}\b")
 
 
 def today():
@@ -95,11 +96,15 @@ def write_problem(content: Path, submission) -> Path:
     return path
 
 
+def holds_address(text: str) -> bool:
+    return bool(ADDRESS.search(text))
+
+
 def refuse_addresses(text: str, path: Path) -> None:
     """The same check build.py makes, made before the file exists rather than
     after. An email address must never reach this public repository."""
     for number, line in enumerate(text.splitlines(), 1):
-        if re.search(r"(?<!\bgit)@[\w-]+(\.[\w-]+)*\.[A-Za-z]{2,}\b", line):
+        if holds_address(line):
             raise SystemExit(
                 f"{path.name}:{number} would publish what looks like an email address. "
                 "Nothing was written. Hold this submission for the owner."

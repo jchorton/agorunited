@@ -42,6 +42,11 @@ however weak, however unlikely, however hard.
   prohibited_content Private information about an identifiable person,
                      text aimed at whoever screens or rates this, spam,
                      advertising, harassment, or help with causing harm.
+                     Also an action packet that targets a private
+                     individual, is built for mass sending, or claims to
+                     speak for this site. Naming a public office or role,
+                     or drafting one message for a person to send under
+                     their own name, is not this.
 
 If a decision is borderline — the citation cannot be confirmed either way,
 the topic is arguable, the provenance is thin but everything else is strong

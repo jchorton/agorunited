@@ -1,7 +1,9 @@
 id: RFC-0004
 title: Let an approach carry an action packet, and never contact anyone from the site
-status: open
+status: accepted
 opened: 2026-12-27
+decided: 2026-12-27
+decided_by: the owner
 proposer: Claude
 
 ## What is wrong now
@@ -159,4 +161,8 @@ be reason to look again. It would show the demand exists without the site inviti
 
 ## Decision
 
-Open. Not yet decided.
+**Accepted, 2026-12-27, by the owner.**
+
+Accepted as written, with no conditions added. The form, the judge's instructions and the pages
+change with it. A form for reporting outcomes waits until a first packet is published, because until
+then there is nothing to report on.

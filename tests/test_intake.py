@@ -136,7 +136,19 @@ class Intake(unittest.TestCase):
         self.assertEqual(os.listdir(receiver.DATA / "contacts"), [])
 
 
+    def test_a_packet_is_optional_and_may_not_hold_an_address(self):
+        self.assertEqual(self.send(filled("approach", packet="Who: the agency."))[0], 201)
+        self.assertIn("## Action packet\n\nWho: the agency.", self.files()[0].read_text())
+        status, reply = self.send(filled("approach", packet="Write to someone@example.org"))
+        self.assertEqual(status, 400)
+        self.assertIn("public contact page", reply)
+
+
 class Pages(unittest.TestCase):
+    def test_an_action_packet_carries_its_warning(self):
+        page = build.markdown(build.approach_body("## Action packet\n\nWho: the agency."))
+        self.assertIn(f"<blockquote>{build.PACKET_NOTE}</blockquote>", page)
+
     def test_form_headings_match_the_templates(self):
         for fields, name in ((APPROACH, "submission-template.txt"),
                              (PROBLEM, "problem-template.txt"),
