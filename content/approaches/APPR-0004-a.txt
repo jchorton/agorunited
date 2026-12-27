@@ -1,5 +1,12 @@
 id: APPR-0004-a
-problem: PROB-0004
+problem: PROB-0003
+submitted_against: PROB-0004
+ratings_note: Submitted against PROB-0004, which was merged into this brief on 2026-12-27. Every
+ rating below was made against the brief as it stood on its date: the two most recent against
+ PROB-0004 alone, the oldest against the original combined brief. None of them was made against the
+ merged brief, and the next monthly recheck will be the first that is. Nothing here has been
+ rewritten or re-rated by hand, and the identifier keeps its original number because a number is
+ never reused.
 title: N-acetylcysteine instilled into the cyst cavity
 submitted: 2026-12-25
 credit: credited to the model

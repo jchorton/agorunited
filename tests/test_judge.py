@@ -42,7 +42,7 @@ NEW = {"finding": "new", "related": [], "reason": "No other submission names thi
 def submission_text(**changes):
     """A queue file as intake would write it."""
     form = {f.name: f"Text for {f.name}." for f in FORMS["approach"]}
-    form["problem"] = "PROB-0004"
+    form["problem"] = "PROB-0003"
     form["candidate_name"] = "Sodium chloride"
     form["email"] = "someone@example.com"
     form["credit"] = "A Contributor"

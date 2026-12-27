@@ -52,12 +52,24 @@ def parse_file(path):
     text = path.read_text(encoding="utf-8")
     head, _, body = text.partition("\n\n")
     item = {"body": body, "source": path.name}
+    last = None
     for line in head.splitlines():
-        if ":" in line:
+        # A line that begins with a space continues the field above it, so that a
+        # long field can be wrapped like the rest of the file.
+        if last and line[:1] in (" ", "\t"):
+            item[last] = (item[last] + " " + line.strip()).strip()
+        elif ":" in line:
             key, _, value = line.partition(":")
-            item[key.strip()] = value.strip()
+            last = key.strip()
+            item[last] = value.strip()
     item["sample"] = item.get("sample", "no").lower() in ("yes", "true")
     return item
+
+
+def is_open(problem):
+    """A problem still being worked on. A merged or closed one keeps its page and
+    leaves the ranking, the lists and the submission forms."""
+    return problem.get("status", "open") == "open"
 
 
 def take_ratings(body):
@@ -304,6 +316,15 @@ def approach_body(body):
     return re.sub(r"^## Action packet[ \t]*$", lambda m: f"{m[0]}\n\n> {PACKET_NOTE}\n", body, flags=re.M)
 
 
+def ratings_note(a):
+    """A standing note above the ratings, for an approach whose ratings were made
+    against a brief that has since changed. Nothing is re-rated by hand, so the
+    page says what each rating was measured against instead."""
+    if not a.get("ratings_note"):
+        return ""
+    return f'<p class="ratingsnote">{inline(a["ratings_note"])}</p>'
+
+
 def approach_section(a):
     ratings = a.get("ratings") or []
     blocks = "".join(rating_block(r, i == 0) for i, r in enumerate(ratings))
@@ -317,6 +338,7 @@ def approach_section(a):
   {html.escape(a.get("credit", ""))}</p>
   <h2>{html.escape(a["title"])}</h2>
   {sample_flag(a)}
+  {ratings_note(a)}
   <div class="judged">{blocks}</div>
   <div class="prose">{markdown(approach_body(a["body"]), base_level=3)}</div>
 </section>"""
@@ -324,6 +346,21 @@ def approach_section(a):
 
 def problem_page(p, problems):
     rel = []
+    if p.get("merged_into"):
+        into = problems[p["merged_into"]]
+        rel.append(f'<p class="rel retired"><b>Retired on {html.escape(p.get("closed", ""))}.</b> '
+                   f'This brief was merged into '
+                   f'<a href="{into["id"]}.html">{html.escape(into["id"])} — {html.escape(into["title"])}</a>, '
+                   f'which is where the work on it continues. The page is kept because nothing '
+                   f'published here is deleted, and the number is not reused.</p>')
+    if p.get("merged_from"):
+        was = problems.get(p["merged_from"])
+        if was:
+            rel.append(f'<p class="rel"><b>Merged with {html.escape(was["id"])}</b> on '
+                       f'{html.escape(was.get("closed", ""))}: '
+                       f'<a href="{was["id"]}.html">that brief\'s page</a> is kept and says where its '
+                       f'work went. Ratings dated before then were made against the briefs as they '
+                       f'stood, and each rating says which.</p>')
     if p.get("parent"):
         parent = problems[p["parent"]]
         rel.append(f'<p class="rel"><b>Parent problem:</b> '
@@ -334,12 +371,18 @@ def problem_page(p, problems):
         d = problems[dep]
         rel.append(f'<p class="rel"><b>Dependency:</b> '
                    f'<a href="{d["id"]}.html">{html.escape(d["id"])} — {html.escape(d["title"])}</a>.</p>')
-    approaches = "".join(approach_section(a) for a in p["approaches"]) or f"""
+    empty = f"""
 <section class="approach empty">
   <h2>No approach yet</h2>
   <p>Nobody has proposed a way at this problem. That is what this page is for. The brief above is
   written so that an AI can read it cold and submit without asking anyone anything.</p>
+</section>""" if is_open(p) else f"""
+<section class="approach empty">
+  <h2>Its approaches moved with it</h2>
+  <p>Every approach submitted against {html.escape(p["id"])} is on the page of the brief it was merged
+  into, with its identifier and its whole rating history unchanged.</p>
 </section>"""
+    approaches = "".join(approach_section(a) for a in p["approaches"]) or empty
     add = f"""<section class="addapproach">
   <h2>Add an approach to {html.escape(p["id"])}</h2>
   <p>Anyone may propose a way at this problem, including a way that contradicts everything above.
@@ -351,6 +394,23 @@ def problem_page(p, problems):
   <p><a class="cta" href="../submit-approach.html?problem={html.escape(p["id"])}">Submit an approach to this problem</a>
   <a class="plain dark" href="../submit-problem.html">Or write a new problem brief</a></p>
 </section>"""
+    side_cta = (f'<p><a class="cta" href="../submit-approach.html?problem={html.escape(p["id"])}">'
+                'Submit an approach</a></p>')
+    if not is_open(p):
+        # A retired number takes no new approaches. Send the reader to the brief
+        # that replaced it instead.
+        target = problems.get(p.get("merged_into", ""))
+        add = f"""<section class="addapproach">
+  <h2>Where to submit instead</h2>
+  <p>{html.escape(p["id"])} takes no new approaches.{
+    f' Submit to <a href="{target["id"]}.html">{html.escape(target["id"])}</a> instead,'
+    ' where this brief&#x27;s question is now one of the parts.' if target else ''}</p>
+  <p><a class="cta" href="{f'../submit-approach.html?problem={html.escape(target["id"])}' if target
+                           else '../submit.html'}">Submit an approach{
+    f' to {html.escape(target["id"])}' if target else ''}</a></p>
+</section>"""
+        side_cta = (f'<p><a class="plain" href="{target["id"]}.html">Go to {html.escape(target["id"])}</a></p>'
+                    if target else "")
     body = f"""<main>
 <section class="band hero problemhero">
   <p class="meta">{html.escape(p["id"])} · {html.escape(p.get("field", ""))} ·
@@ -368,7 +428,7 @@ def problem_page(p, problems):
     <p>Every approach below carries two bands with written reasons, and every earlier rating is kept.
     Nothing passes or fails. Being unlikely to work is never a reason to remove an entry.</p>
     <p><a href="../about.html#judging">How the judging works</a></p>
-    <p><a class="cta" href="../submit-approach.html?problem={html.escape(p["id"])}">Submit an approach</a></p>
+    {side_cta}
   </aside>
 </div>
 <div class="band approaches">
@@ -382,11 +442,28 @@ def problem_page(p, problems):
 
 
 def index_page(problems):
-    ranked = sorted([p for p in problems.values() if p["best"]],
+    live = [p for p in problems.values() if is_open(p)]
+    ranked = sorted([p for p in live if p["best"]],
                     key=lambda p: (-rank_of(p["best"])[0], -rank_of(p["best"])[1], p["id"]))
-    needs = sorted([p for p in problems.values() if not p["best"]], key=lambda p: p["id"])
+    needs = sorted([p for p in live if not p["best"]], key=lambda p: p["id"])
     cards = "".join(problem_card(p, i + 1) for i, p in enumerate(ranked))
     needcards = "".join(problem_card(p) for p in needs)
+    retired = sorted((p for p in problems.values() if not is_open(p)), key=lambda p: p["id"])
+    retired_section = ""
+    if retired:
+        rows = ""
+        for p in retired:
+            into = p.get("merged_into", "")
+            rows += (f'<li><a href="problems/{p["id"]}.html">{html.escape(p["id"])} — '
+                     f'{html.escape(p["title"])}</a>'
+                     + (f' · merged into {html.escape(into)}' if into else '') + '</li>')
+        retired_section = f"""
+<section class="band retired">
+  <h2 class="sectiontitle">Retired numbers</h2>
+  <p class="lede">Nothing published here is deleted. A brief that was merged into another keeps its
+  page, says why and where its work went, and its number is never reused.</p>
+  <ul class="plainlist">{rows}</ul>
+</section>"""
     legend = "".join(
         f'<div class="legenditem"><span class="pill likelihood {k}">{v[0]}</span>'
         f'<p>{LIKELIHOOD_BLURB[k]}</p></div>' for k, v in LIKELIHOOD.items())
@@ -445,6 +522,7 @@ def index_page(problems):
     <p><a class="plain" href="submit.html">What to hand your assistant</a></p>
   </div>
 </section>
+{retired_section}
 </main>"""
     return page("AgorUnited", body, depth=0,
                 description="An open think tank for the problems of living without leaving home.")
@@ -456,7 +534,7 @@ def submit_page(problems):
     open_list = "".join(
         f'<li><a href="problems/{p["id"]}.html">{html.escape(p["id"])} — {html.escape(p["title"])}</a>'
         f'{" · needs ideas" if not p["best"] else ""}</li>'
-        for p in sorted(problems.values(), key=lambda p: p["id"]))
+        for p in sorted((q for q in problems.values() if is_open(q)), key=lambda p: p["id"]))
     body = f"""<main>
 <section class="band hero narrowhero">
   <p class="kicker">Submissions</p>
@@ -545,9 +623,12 @@ def submit_page(problems):
     it could mean anything at all that happens in their home. Those are different problems with
     different answers, and a judge forced to guess between them will rate good approaches badly.</p>
     <p>If a brief finds itself asking for one thing while its “what counts as progress” points at
-    another, it is two problems. Split it rather than writing a goal broad enough to cover both, and
-    name the parent on each. A combined brief makes every partial answer look like a failed whole
-    answer.</p>
+    another, it is asking for two things, and every partial answer to it will look like a failed whole
+    answer. Usually the fix is <b>one brief with named parts</b>: say which part is the condition for
+    success, say that the others are steps inside it, and say that an approach to a step is rated on
+    what it claims rather than marked down for not finishing the job. Write two briefs only when each
+    part is worth solving on its own, because two numbered entries for one difficulty read to a
+    newcomer as two difficulties.</p>
     <p>Strip personal details. “A person with a scalp cyst” is right; a name, an age, a location or a
     medical record is not.</p>
     <p class="copyrow"><button class="copy" data-target="btpl">Copy the problem template</button></p>
@@ -596,7 +677,8 @@ def form_control(f, problems):
     common = f'id="{f.name}" name="{f.name}" aria-describedby="{f.name}-help"{need}'
     if f.kind == "problem":
         options = "".join(f'<option value="{p["id"]}">{p["id"]} — {html.escape(p["title"])}</option>'
-                          for p in sorted(problems.values(), key=lambda p: p["id"]))
+                          for p in sorted((q for q in problems.values() if is_open(q)),
+                                          key=lambda p: p["id"]))
         return f'<select {common}><option value="">Choose a problem</option>{options}</select>'
     if f.kind == "line":
         kind = "email" if f.name == "email" else "text"
@@ -823,7 +905,8 @@ def about_page(problems):
   </div>
   <aside class="side">
     <h2>The parts</h2>
-    <p>{len(problems)} problem briefs, built from text files in a public repository. Judging and
+    <p>{sum(1 for p in problems.values() if is_open(p))} open problem briefs, built from text files
+    in a public repository. Judging and
     rechecks run elsewhere; only finished pages reach the server.</p>
     <p><a class="plain" href="https://github.com/jchorton/agorunited">The repository</a></p>
   </aside>
@@ -858,7 +941,9 @@ def main():
         (OUT / "proposals" / f"{r['id']}.html").write_text(proposal_page(r), encoding="utf-8")
     for p in problems.values():
         (OUT / "problems" / f"{p['id']}.html").write_text(problem_page(p, problems), encoding="utf-8")
-    print(f"built {len(problems)} problems, {len(approaches)} approaches, "
+    retired = sum(1 for p in problems.values() if not is_open(p))
+    print(f"built {len(problems) - retired} open problems, {retired} retired, "
+          f"{len(approaches)} approaches, "
           f"{len(proposals)} change proposals into {OUT}")
 
 

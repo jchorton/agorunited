@@ -82,8 +82,11 @@ PROBLEM = [
           "One line. The result wanted, not the method you have in mind."),
     Field("field", "Field", "Field", "line", True, 60,
           "Medicine, law and paperwork, software, devices, services, or another short name."),
+    Field("parts", "Parts", "Parts", "text", False, 3000,
+          "Only if it applies. If the problem has steps that can be worked on separately, number "
+          "them and say which is the condition for success, rather than writing a second brief."),
     Field("relation", "Parent / dependency", "Parent or dependencies", "line", False, 200,
-          "Only if it applies, for example “Parent: PROB-0003”."),
+          "Only if it applies, for example “Parent:” and the other problem’s number."),
     Field("goal", "Goal", "Goal", "text", True, 1500,
           "One or two sentences. What would have to become true."),
     Field("required", "Conditions for success", "Required", "text", True, 4000,
