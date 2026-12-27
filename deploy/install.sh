@@ -166,12 +166,18 @@ check() {
         if "$@" >/dev/null 2>&1; then echo "  ok       $what"; else echo "  PROBLEM  $what"; bad=1; fi
     }
     answers() { [ "$(curl -s -m 20 -o /dev/null -w '%{http_code}' "$2")" = "$1" ]; }
+    www_moves() {
+        # No www address at all is fine too.
+        getent ahostsv4 "www.$DOMAIN" >/dev/null || return 0
+        [ "$(curl -s -m 20 -o /dev/null -w '%{redirect_url}' "https://www.$DOMAIN/")" = "https://$DOMAIN/" ]
+    }
     https_only() { curl -sI -m 20 "https://$DOMAIN/" | grep -qi '^strict-transport-security'; }
     try "the form's service is running"              systemctl is-active agorunited-intake
     try "the front page opens"                       answers 200 "https://$DOMAIN/"
     try "the About page opens"                       answers 200 "https://$DOMAIN/about.html"
     try "http is sent to https"                      answers 301 "http://$DOMAIN/"
     try "browsers are told to use https only"        https_only
+    try "www is sent to the plain name"              www_moves
     try "the form is connected"                      answers 405 "https://$DOMAIN/submit"
     try "the certificate can renew itself"           certbot renew --dry-run
     try "the backup reaches GitHub"                  run_backup

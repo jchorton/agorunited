@@ -12,7 +12,7 @@ off the server and reach it through no credential of its. There is no database, 
 
     content/problems/     one text file per problem brief
     content/approaches/   one text file per approach, with its rating history
-    assets/               the stylesheet, one small script and the logo
+    assets/               the stylesheet, one small script, the logo and its resized copies
     intake/fields.py      the fields of the three submission forms, read by the page and the receiver
     intake/receiver.py    checks a submission and writes it to a private queue on the server
     judge/                the screening and judging jobs, which run off the server

@@ -69,6 +69,11 @@ If backups stop, the message arrives within about 24 hours of the last good one 
         sudo rsync -r --delete /opt/agorunited/site/ /var/www/agorunited/ &&
         sudo systemctl restart agorunited-intake
 
+- **Update the web server's settings too,** if `deploy/nginx-site.conf` changed. Run the line above first:
+
+      sudo cp /opt/agorunited/deploy/nginx-site.conf /etc/nginx/snippets/agorunited-site.conf &&
+        sudo nginx -t && sudo systemctl reload nginx
+
 - **Restore** from the server's copy of the private repository:
 
       for d in queue contacts held rejected; do
