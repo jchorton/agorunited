@@ -10,6 +10,8 @@ You need: a root login on the server, about an hour, and the owner's GitHub acco
 
 ## 1. Look first
 
+For a fuller look that changes nothing, do [SURVEY.md](SURVEY.md) before this step.
+
     cat /etc/debian_version && free -m && df -h /
     ls /etc/nginx/sites-enabled/ && nginx -T | grep -n -E 'server_name|root|include|location'
     ss -ltnp
