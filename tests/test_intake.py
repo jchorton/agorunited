@@ -3,6 +3,7 @@ import os
 import re
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -185,6 +186,17 @@ class Pages(unittest.TestCase):
             self.assertIn("This number is retired", page)
             self.assertIn(f'{into["id"]}.html', page)
             self.assertNotIn(f'submit-approach.html?problem={p["id"]}', page)
+
+    def test_the_example_id_takes_submissions(self):
+        problems, _ = build.load()
+        example = re.search(r"<code>(PROB-\d+)</code>", build.submit_page(problems))[1]
+        self.assertTrue(receiver.problem_is_open(example))
+
+    def test_security_txt_is_valid_and_short_lived(self):
+        text = build.security_txt()
+        self.assertIn("Contact: mailto:contact@agorunited.org\n", text)
+        expires = date.fromisoformat(re.search(r"^Expires: (\S+)T", text, re.M)[1])
+        self.assertTrue(0 < (expires - date.today()).days < 365)
 
     def test_a_ratings_note_appears_above_the_ratings(self):
         problems, approaches = build.load()

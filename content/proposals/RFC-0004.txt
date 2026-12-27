@@ -147,7 +147,8 @@ be reason to look again. It would show the demand exists without the site inviti
 - Kreps and Kriner's legislator experiment, university summary and parts of the paper.
   <https://www.as.cornell.edu/news/lawmakers-struggle-differentiate-ai-and-human-emails>
 - Congressional Management Foundation, Perceptions of Citizen Advocacy, surveyed late 2010.
-  <https://openingparliament.org/storage/documents/CMF_Pubs/cwc-perceptions-of-citizen-advocacy.pdf>
+  The figures are in the full report, which this page offers as a download.
+  <https://www.congressfoundation.org/revitalizing-congress/communicating-with-congress/perceptions-of-citizen-advocacy-on-capitol-hill>
 - A House contact page that takes only its own district's messages. <https://webster.house.gov/contact>
 - New York Attorney General, fake comments report, 2021.
   <https://ag.ny.gov/press-release/2021/attorney-general-james-issues-report-detailing-millions-fake-comments-revealing>

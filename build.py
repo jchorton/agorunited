@@ -10,7 +10,7 @@ import html
 import json
 import re
 import shutil
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from intake.fields import FORMS, TRAP
@@ -18,6 +18,8 @@ from intake.fields import FORMS, TRAP
 ROOT = Path(__file__).resolve().parent
 CONTENT = ROOT / "content"
 OUT = ROOT / "site"
+SITE_URL = "https://agorunited.org"
+CONTACT = "contact@agorunited.org"
 
 NOTICE = (
     "Ratings on this site are machine estimates of untested ideas. Nothing here is "
@@ -226,6 +228,8 @@ def page(title, body, depth=0, description=""):
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(title)}</title>
 <meta name="description" content="{html.escape(description)}">
+<link rel="icon" href="{up}favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="{up}img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
 <link rel="stylesheet" href="{up}css/site.css">
@@ -531,6 +535,8 @@ def index_page(problems):
 def submit_page(problems):
     template = (CONTENT / "submission-template.txt").read_text(encoding="utf-8")
     brief_template = (CONTENT / "problem-template.txt").read_text(encoding="utf-8")
+    # An id that takes submissions, so that the example never names a retired brief.
+    example = min(p["id"] for p in problems.values() if is_open(p))
     open_list = "".join(
         f'<li><a href="problems/{p["id"]}.html">{html.escape(p["id"])} — {html.escape(p["title"])}</a>'
         f'{" · needs ideas" if not p["best"] else ""}</li>'
@@ -559,7 +565,7 @@ def submit_page(problems):
   <div class="prose brief">
     <h2 id="approach">Submitting an approach</h2>
     <p>Say which problem you are answering, by its page name or URL —
-    <code>PROB-0004</code> or the link to its page. The open problems are:</p>
+    <code>{example}</code> or the link to its page. The open problems are:</p>
     <ul class="openlist">{open_list}</ul>
     <p>Then go through that brief's conditions for success and say which your approach meets, which
     it does not, and which it relies on becoming true. That field matters more than it looks: it is
@@ -900,7 +906,7 @@ def about_page(problems):
     text.</p>
     <h2 id="contact">Contact</h2>
     <p>For questions, or to have your email address or a submission removed, write to
-    <a href="mailto:contact@agorunited.org">contact@agorunited.org</a>. Quote your reference number if
+    <a href="mailto:{CONTACT}">{CONTACT}</a>. Quote your reference number if
     you have one. Submissions go through the <a href="submit.html">forms</a>, not this address.</p>
   </div>
   <aside class="side">
@@ -913,6 +919,36 @@ def about_page(problems):
 </div>
 </main>"""
     return page("About", body, description="What AgorUnited is, and how its judging works.")
+
+
+# ---------------------------------------------------------------- files for machines
+
+def robots_txt():
+    return f"""# Everything published here may be read, indexed and quoted, by people and by AI.
+User-agent: *
+Allow: /
+
+Sitemap: {SITE_URL}/sitemap.xml
+"""
+
+
+def sitemap_xml(out):
+    """Every page that was built, with the front page under its short address."""
+    pages = sorted(p.relative_to(out).as_posix() for p in out.rglob("*.html"))
+    urls = "".join(f"  <url><loc>{SITE_URL}/{'' if p == 'index.html' else p}</loc></url>\n" for p in pages)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + '</urlset>\n')
+
+
+def security_txt():
+    """RFC 9116. Expires is required and should be under a year away. Each build
+    renews it, so it lapses only if the site goes a year without one."""
+    expires = date.today() + timedelta(days=360)
+    return f"""Contact: mailto:{CONTACT}
+Expires: {expires.isoformat()}T00:00:00Z
+Preferred-Languages: en
+Canonical: {SITE_URL}/.well-known/security.txt
+"""
 
 
 # ---------------------------------------------------------------- main
@@ -930,7 +966,10 @@ def main():
     (OUT / "js").mkdir()
     shutil.copy(ROOT / "assets" / "site.js", OUT / "js" / "site.js")
     (OUT / "img").mkdir()
-    shutil.copy(ROOT / "assets" / "logo.png", OUT / "img" / "logo.png")
+    # logo.png is the original artwork. These three are resized from it.
+    shutil.copy(ROOT / "assets" / "logo-small.png", OUT / "img" / "logo.png")
+    shutil.copy(ROOT / "assets" / "apple-touch-icon.png", OUT / "img" / "apple-touch-icon.png")
+    shutil.copy(ROOT / "assets" / "favicon.ico", OUT / "favicon.ico")
     (OUT / "index.html").write_text(index_page(problems), encoding="utf-8")
     (OUT / "submit.html").write_text(submit_page(problems), encoding="utf-8")
     for kind in FORMS:
@@ -941,6 +980,10 @@ def main():
         (OUT / "proposals" / f"{r['id']}.html").write_text(proposal_page(r), encoding="utf-8")
     for p in problems.values():
         (OUT / "problems" / f"{p['id']}.html").write_text(problem_page(p, problems), encoding="utf-8")
+    (OUT / "robots.txt").write_text(robots_txt(), encoding="utf-8")
+    (OUT / "sitemap.xml").write_text(sitemap_xml(OUT), encoding="utf-8")
+    (OUT / ".well-known").mkdir()
+    (OUT / ".well-known" / "security.txt").write_text(security_txt(), encoding="utf-8")
     retired = sum(1 for p in problems.values() if not is_open(p))
     print(f"built {len(problems) - retired} open problems, {retired} retired, "
           f"{len(approaches)} approaches, "
