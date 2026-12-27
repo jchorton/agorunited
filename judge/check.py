@@ -64,12 +64,37 @@ def _get(url, headers, timeout):
         return None, str(error), time.monotonic() - started
 
 
-def run(settings):
-    """Returns (report lines, whether everything passed)."""
+def diagnose_reach(status, body, base):
+    """What an answer to an unauthenticated GET /models means.
+
+    A refusal is the healthy answer: the host is there and it wants a key. A
+    404 means the address itself is wrong, which is exactly what sent the
+    owner's first run into a timeout against the old api.x.ai host.
+    """
+    if status is None:
+        return False, (f"no answer: {body}. The runner could not reach {base}, so nothing "
+                       "beyond this can be tested."), True
+    if status in (401, 403):
+        return True, f"HTTP {status}: the host is there and wants a key, which is correct", False
+    if status == 404:
+        return False, (f"HTTP 404: {base} has no /models, so the ADDRESS is wrong. Correct "
+                       "base_url in judge.toml. Everything below will fail for the same reason."), True
+    if 200 <= status < 300:
+        return True, f"HTTP {status}: the host answered", False
+    return False, f"HTTP {status}: {body[:200]}", True
+
+
+def run(settings, get=None):
+    """Returns (report lines, whether everything passed).
+
+    `get` is here so the tests can run the whole check without touching the
+    network.
+    """
+    get = get or _get
     config = settings.section("judge")
     variable = config.get("key_variable", "XAI_API_KEY")
     key = os.environ.get(variable, "").strip()
-    base = config.get("endpoint", "https://api.x.ai/v1/chat/completions").rsplit("/", 1)[0]
+    base = config.get("base_url", "https://api.grok.com/v1").rstrip("/")
     steps = []
 
     # 1 ------------------------------------------------------------ the key
@@ -80,15 +105,10 @@ def run(settings):
     steps.append(step)
 
     # 2 ------------------------------------------------------------ reachable
-    step = Step("api.x.ai answers at all")
-    status, body, step.seconds = _get(f"{base}/models", {}, REACH_TIMEOUT)
-    if status is None:
-        step.ok = False
-        step.detail = (f"no answer: {body}. The runner could not reach the host, so nothing "
-                       "beyond this can be tested.")
-    else:
-        step.ok = True
-        step.detail = f"HTTP {status} without a key, which means the host is there"
+    host = base.split("//")[-1].split("/")[0]
+    step = Step(f"{host} answers at all")
+    status, body, step.seconds = get(f"{base}/models", {}, REACH_TIMEOUT)
+    step.ok, step.detail, address_suspect = diagnose_reach(status, body, base)
     steps.append(step)
     reachable = step.ok
 
@@ -96,7 +116,7 @@ def run(settings):
         # 3 -------------------------------------------------------- the key works
         step = Step("the key is accepted")
         headers = {"Authorization": f"Bearer {key}"}
-        status, body, step.seconds = _get(f"{base}/api-key", headers, AUTH_TIMEOUT)
+        status, body, step.seconds = get(f"{base}/api-key", headers, AUTH_TIMEOUT)
         if status == 200:
             step.ok = True
             try:
@@ -120,13 +140,16 @@ def run(settings):
         # 4 -------------------------------------------------------- the model
         model = config["model"]
         step = Step(f"the key can use {model}")
-        status, body, step.seconds = _get(f"{base}/models/{model}", headers, AUTH_TIMEOUT)
+        status, body, step.seconds = get(f"{base}/models/{model}", headers, AUTH_TIMEOUT)
         if status == 200:
             step.ok = True
             step.detail = "the model is available to this key"
         elif status == 404:
             step.ok = False
-            step.detail = (f"HTTP 404: this key has no model called “{model}”. Correct the name "
+            step.detail = ("HTTP 404, but so was the step above, so this says nothing about the "
+                           "model: fix the address first."
+                           if address_suspect else
+                           f"HTTP 404: this key has no model called “{model}”. Correct the name "
                            "in judge.toml.")
         elif status is None:
             step.ok = False
@@ -137,17 +160,20 @@ def run(settings):
         steps.append(step)
 
         # 5 -------------------------------------------------------- a tiny call
-        steps.append(_ping(settings, config, base, headers, model))
+        if not address_suspect:
+            steps.append(_ping(settings, config, base, headers, model))
 
     # 6 ------------------------------------------------------------ the repository
     steps.append(_repository())
 
-    report = ["Connection check. Nothing was created and no rating was made.", ""]
+    report = [f"Connection check against {base}. Nothing was created and no rating was made.",
+              ""]
     report += [step.line() for step in steps]
     failed = [step for step in steps if step.ok is False]
     report += [""]
     if failed:
-        report.append(f"{len(failed)} step(s) failed. The first FAIL above is the thing to fix.")
+        report.append(f"{len(failed)} step(s) failed. The first FAIL above is the thing to fix; "
+                      "the ones under it may only be repeating it.")
     else:
         report.append("Every step passed, so the key, the model and the repository token all "
                       "work. A rating that still times out is the model thinking for too long, "
@@ -161,15 +187,19 @@ def _ping(settings, config, base, headers, model):
     costs a fraction of a cent and is not written to the ledger, because it
     rates nothing."""
     step = Step("a tiny completion comes back")
-    payload = {
-        "model": model,
-        "max_tokens": 16,
-        "temperature": 0,
-        "reasoning_effort": "low",
-        "messages": [{"role": "user", "content": "Reply with the single word: ready"}],
-    }
+    ask = [{"role": "user", "content": "Reply with the single word: ready"}]
+    if config.get("api", "responses") == "chat":
+        path, payload = "chat/completions", {
+            "model": model, "max_tokens": 16, "temperature": 0,
+            "reasoning_effort": "low", "messages": ask,
+        }
+    else:
+        path, payload = "responses", {
+            "model": model, "max_output_tokens": 16, "temperature": 0,
+            "reasoning": {"effort": "low"}, "input": ask, "store": False,
+        }
     body = json.dumps(payload).encode("utf-8")
-    request = urllib.request.Request(f"{base}/chat/completions", data=body, method="POST")
+    request = urllib.request.Request(f"{base}/{path}", data=body, method="POST")
     for field, value in {"Content-Type": "application/json", **headers}.items():
         request.add_header(field, value)
     started = time.monotonic()
@@ -178,9 +208,12 @@ def _ping(settings, config, base, headers, model):
             answer = json.loads(response.read().decode("utf-8", "replace"))
             step.seconds = time.monotonic() - started
             usage = answer.get("usage") or {}
+            ticks = usage.get("cost_in_usd_ticks")
+            charge = f", billed ${int(ticks) / 10_000_000_000:.6f}" if ticks else ""
             step.ok = True
             step.detail = (f"HTTP {response.status}, "
-                           f"{usage.get('completion_tokens', '?')} output tokens; the API works")
+                           f"{usage.get('output_tokens', usage.get('completion_tokens', '?'))} "
+                           f"output tokens{charge}; the API works")
     except urllib.error.HTTPError as error:
         step.seconds = time.monotonic() - started
         step.ok = False

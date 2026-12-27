@@ -116,7 +116,11 @@ class Ledger:
         the money is spent, so the ledger says which price was applied.
         """
         priced_as = self.settings.price_key(reply.model, asked_for)
-        cost = self.settings.cost(
+        billed = getattr(reply, "billed_usd", None)
+        # xAI states the exact charge for each request. Where a provider does
+        # that, its figure beats any arithmetic of ours over a price table that
+        # can go stale.
+        cost = float(billed) if billed is not None else self.settings.cost(
             reply.input_tokens, reply.output_tokens, reply.cached_input_tokens, reply.model,
             asked_for,
         )
@@ -127,7 +131,7 @@ class Ledger:
             "purpose": purpose,
             "subject": subject,
             "model": reply.model,
-            "priced_as": priced_as,
+            "priced_as": "the provider's own figure" if billed is not None else priced_as,
             "input_tokens": reply.input_tokens,
             "cached_input_tokens": reply.cached_input_tokens,
             "output_tokens": reply.output_tokens,

@@ -11,6 +11,12 @@
 provider = "xai"                 # a module name in judge/providers/
 model = "grok-4.7"
 key_variable = "XAI_API_KEY"
+# xAI's documented address. The old api.x.ai host answers 404 on every path.
+# The adapter and “judge check” both read this, so moving again is one line.
+base_url = "https://api.grok.com/v1"
+# "responses" is xAI's current API; "chat" is its deprecated chat completions,
+# kept as a way back if the newer one disagrees with us.
+api = "responses"
 temperature = 0
 # Caps the answer only. xAI documents that a reasoning model's thinking does
 # not count against this, so it needs to fit the JSON rating and no more.
@@ -35,6 +41,8 @@ reasoning_tokens = 3000
 provider = "xai"
 model = "grok-4.7"
 key_variable = "XAI_API_KEY"
+base_url = "https://api.grok.com/v1"
+api = "responses"
 temperature = 0
 max_output_tokens = 400
 stream = true
@@ -47,6 +55,7 @@ reasoning_tokens = 2000
 [second_opinion]
 enabled = false
 provider = "anthropic"
+base_url = "https://api.anthropic.com/v1"
 model = "claude-opus-5-6"
 key_variable = "ANTHROPIC_API_KEY"
 temperature = 0

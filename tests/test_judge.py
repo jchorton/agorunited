@@ -10,7 +10,7 @@ from intake import receiver
 from intake.fields import FORMS
 from judge import check, config, content, data, estimate, recheck, screen, submissions, uniqueness
 from judge.spend import Caller, Ledger, Paused
-from judge.providers import ProviderError, load as load_provider
+from judge.providers import ProviderError, Reply, load as load_provider
 from judge.providers.offline import Adapter as Offline
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -191,6 +191,21 @@ class Spending(Workspace):
     def test_an_unrelated_model_falls_back_to_the_one_asked_for(self):
         settings = self.settings()
         self.assertEqual(settings.price_key("some-other-model", "grok-4.7"), "grok-4.7")
+
+    def test_the_providers_own_charge_beats_our_price_table(self):
+        """xAI states the exact charge for each request. Where a provider does,
+        its figure is the one recorded."""
+        class Billed:
+            def complete(self, instructions, data, max_output_tokens):
+                return Reply(text="{}", input_tokens=1000, output_tokens=1000,
+                             cached_input_tokens=0, model="grok-4.7", billed_usd=0.0123)
+
+        settings = self.settings()
+        ledger = Ledger(settings)
+        caller = Caller(Billed(), ledger, "test", 900, "grok-4.7")
+        caller.ask("instructions", "data", "rating")
+        self.assertAlmostEqual(ledger.lines[0]["cost"], 0.0123)
+        self.assertEqual(ledger.lines[0]["priced_as"], "the provider's own figure")
 
     def test_the_ledger_records_which_price_was_applied(self):
         settings = self.settings()
@@ -408,11 +423,44 @@ class Spending2(Workspace):
         self.assertAlmostEqual(with_thinking - without, 3000 * 6.00 / 1_000_000)
 
 
+def answers(status, body="{}"):
+    """A stand-in for the check's HTTP calls, so the tests touch no network."""
+    def get(url, headers, timeout):
+        return status, body, 0.01
+    return get
+
+
 class Checking(Workspace):
+    def test_a_404_without_a_key_means_the_address_is_wrong(self):
+        """What the owner's run actually hit: every path 404 against the old
+        host. A refusal is the healthy answer; a 404 is a wrong address."""
+        ok, detail, suspect = check.diagnose_reach(404, "{}", "https://api.x.ai/v1")
+        self.assertFalse(ok)
+        self.assertTrue(suspect)
+        self.assertIn("ADDRESS is wrong", detail)
+        ok, detail, suspect = check.diagnose_reach(401, "{}", "https://api.grok.com/v1")
+        self.assertTrue(ok)
+        self.assertFalse(suspect)
+        self.assertIn("wants a key", detail)
+
+    def test_a_wrong_address_stops_before_blaming_the_key_or_the_model(self):
+        settings = self.settings()
+        settings.data["judge"]["key_variable"] = "JUDGE_TEST_KEY"
+        os.environ["JUDGE_TEST_KEY"] = "xai-secret-value-abcdef"
+        self.addCleanup(os.environ.pop, "JUDGE_TEST_KEY", None)
+        report, passed = check.run(settings, get=answers(404))
+        text = "\n".join(report)
+        self.assertFalse(passed)
+        self.assertIn("ADDRESS is wrong", text)
+        # The later steps are not even attempted, so nothing blames the key or
+        # the model for what is a wrong address.
+        self.assertNotIn("has no model called", text)
+        self.assertNotIn("the key is accepted", text)
+
     def test_the_check_reports_a_missing_key_without_printing_anything(self):
         settings = self.settings()
         settings.data["judge"]["key_variable"] = "DEFINITELY_NOT_SET_12345"
-        report, passed = check.run(settings)
+        report, passed = check.run(settings, get=answers(401))
         text = "\n".join(report)
         self.assertFalse(passed)
         self.assertIn("DEFINITELY_NOT_SET_12345 is set", text)
@@ -423,7 +471,7 @@ class Checking(Workspace):
         settings.data["judge"]["key_variable"] = "JUDGE_TEST_KEY"
         os.environ["JUDGE_TEST_KEY"] = "xai-secret-value-abcdef"
         self.addCleanup(os.environ.pop, "JUDGE_TEST_KEY", None)
-        report, passed = check.run(settings)
+        report, passed = check.run(settings, get=answers(404))
         text = "\n".join(report)
         self.assertNotIn("xai-secret-value-abcdef", text)
         self.assertNotIn("abcdef", text)
