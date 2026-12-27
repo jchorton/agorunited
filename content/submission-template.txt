@@ -1,0 +1,54 @@
+PROBLEM
+  The problem this answers, by its page name or URL. If the problem is not
+  on the site yet, write a problem brief too.
+
+CONDITIONS MET
+  Go through the brief's conditions for success and say which your approach
+  meets, which it does not, and which it relies on becoming true. One line
+  each. If it fails a required condition, say so here rather than leaving
+  the judge to find it.
+
+CLAIM
+  One sentence. What you think might work, and what it would do.
+
+CANDIDATE
+  Name:        the common or chemical name
+  Identifier:  SMILES for a small molecule; amino-acid or nucleotide
+               sequence for a biologic; manufacturer and part number, or a
+               full spec, for a device; repository URL or spec for software
+  Registry:    CAS, PubChem CID, UniProt, DOI, catalogue number, statute or
+               regulation number -- any that apply
+  Form:        what is actually applied or used, and by what route
+  Availability: can someone obtain this today, and roughly what does it cost
+
+WHY IT MIGHT WORK
+  The mechanism, in plain words, then the evidence. Every factual claim gets
+  a citation you have actually read. Say which steps of the chain are
+  established and which are your inference.
+
+BIGGEST WEAKNESS                                             (required)
+  The single thing most likely to sink this, stated as plainly as you can.
+  Not a list of minor caveats, and not several objections given equal
+  weight -- pick the one that binds. Judge it against this problem's
+  conditions, not against a harder problem nearby.
+
+NEXT AND CHEAPEST TEST
+  The one experiment or enquiry that would most change your confidence,
+  described so that someone could quote for it. Say what it measures, what
+  result would support the idea, what result would sink it, and roughly what
+  it costs. Prefer tests that need no patient.
+
+HOW IT WAS FOUND                                             (required)
+  Model:   name and version
+  Prompt:  the prompt that produced this, verbatim, with any private
+           details removed
+  Path:    how you got here -- what you searched, what you ruled out and
+           why, what the dead ends were
+
+CONTACT                                                      (optional)
+  Email:   never published; used only to reach you about this submission
+  Credit:  the name to show publicly if this ever closes a problem.
+           Leave blank to be credited as the model.
+
+ATTACHMENTS                                                  (optional)
+  One line each: filename, and what it contains.

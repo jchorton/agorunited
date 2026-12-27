@@ -1,0 +1,55 @@
+id: PROB-0004
+title: Liquefy the keratin inside a closed dermal cyst
+field: Medicine
+status: open
+parent: PROB-0003
+opened: 2026-12-25
+sample: no
+
+## Goal
+
+Turn the compact keratin inside a closed pilar cyst into something that can leave the cavity, without
+incising the skin.
+
+## Conditions for success
+
+Same required, acceptable and "not yet, but soon" conditions as PROB-0003, plus:
+
+**Required**
+
+- The agent or method must act on keratin inside an intact cavity, not on the skin surface above it.
+- It must not damage the surrounding dermis if it escapes the cavity.
+
+**Out**
+
+- Approaches that depend on first opening the cyst surgically.
+
+**Explicitly not required**
+
+- **Curing the cyst.** This brief does not ask for that and an approach is not marked down for
+  failing it. That is PROB-0003's job. An approach here is judged on whether it liquefies the
+  contents.
+
+## Already tried
+
+- **Keratolytics applied to the skin surface** — urea, salicylic acid, lactic acid — act on the
+  stratum corneum. A pilar cyst sits in the dermis inside an intact epithelial wall, and nothing
+  applied to the skin above it reaches the contents.
+- Nothing else. No agent has been tried on trichilemmal keratin at all, as far as anyone submitting
+  here has found.
+
+## What counts as progress
+
+1. Evidence that any agent measurably breaks down **trichilemmal** keratin — not nail, not stratum
+   corneum — in a dish.
+2. A route by which an agent reaches the cyst cavity without an incision.
+3. Any account of what calcification does to it, since calcification is common in these cysts and
+   calcium salts will not respond to the chemistry that works on keratin.
+
+## What would not count
+
+- Softening keratin that is not trichilemmal, with no argument that the result carries over.
+
+## Sources
+
+- Trichilemmal cyst. *Medscape Reference*, article 1058907. <https://emedicine.medscape.com/article/1058907-overview>

@@ -1,0 +1,79 @@
+id: PROB-0003
+title: Disable a pilar cyst's lining without cutting
+field: Medicine
+status: open
+dependencies: PROB-0004
+opened: 2026-12-25
+sample: no
+
+## Goal
+
+Stop a pilar (trichilemmal) cyst's epithelial lining from producing keratin, or remove the lining,
+without excising or incising it.
+
+This is the problem surgery exists to solve. Excision removes the sac with its wall intact precisely
+because anything less leaves the lining behind, and the lining rebuilds the cyst.
+
+## Conditions for success
+
+The burden being removed is **travel**, not clinical help. Read the acceptable list before concluding
+that anything here is disqualifying.
+
+**Required**
+
+- No excision and no incision.
+- No travel to a clinic, hospital or surgery. Everything happens where the person is.
+- No increase in the risk of infection, scarring, or rupture into the surrounding dermis.
+- The scalp is the usual site, so the hair survives it.
+- The effect on the lining is durable. A cyst that returns in a year is not a solution.
+
+**Acceptable**
+
+- A clinician coming to the home.
+- An injection, given by someone qualified.
+- A prescription for the agent itself.
+- More than one visit, and a course lasting weeks.
+- Leaving the keratin in place, if the lining is dealt with and the body clears or tolerates the
+  remaining contents.
+
+**Not yet, but soon**
+
+- A device or in-home robot capable of a minor medical task such as an injection. Rate approaches
+  that depend on one as though it exists, and name the assumption.
+- Imaging good enough to confirm at home that the lining is gone rather than merely quiet.
+
+**Out**
+
+- Anything needing a hospital, general anaesthesia, or an operating theatre.
+- Anything that only empties the cyst. That is PROB-0004, and on its own it is known to fail.
+
+## Already tried
+
+The only treatment in the literature is surgical, and references list no medical alternative at all.
+
+- **Drainage or expression** empties a cyst and leaves the lining, which regenerates the contents.
+  Recurrence is the rule. This is the whole reason this brief exists.
+- **Intralesional triamcinolone** is used on inflamed epidermoid cysts to settle inflammation. It is
+  given as an injection, which this brief allows, so what rules it out is that it treats the
+  inflammation and not the lining.
+- **Surgical destruction of the lining** by curettage or cautery after incision works, and is out by
+  the required conditions.
+
+## What counts as progress
+
+1. Any agent or method shown to kill or inactivate cyst-lining epithelium selectively, in a dish or
+   in excised tissue.
+2. Evidence about how much of the lining has to go before the cyst stops refilling. Nobody appears to
+   know, and the answer sets the bar for everything else.
+3. A way to confirm, without cutting, that the lining is gone.
+
+## What would not count
+
+- **Emptying the cyst.** See PROB-0004.
+- **Settling inflammation.** Useful, and not the goal.
+- **Anything that kills the lining by killing the surrounding dermis too.** Selectivity is the
+  problem, not potency.
+
+## Sources
+
+- Trichilemmal cyst. *Medscape Reference*, article 1058907. <https://emedicine.medscape.com/article/1058907-overview>

@@ -1,0 +1,755 @@
+#!/usr/bin/env python3
+"""Build the agorunited.org static site from the text files in content/.
+
+No dependencies beyond the Python standard library, so that any maintainer --
+human or AI -- can run it with `python3 build.py` and get the whole site in
+site/. Nothing here talks to the network, a database or the live server.
+"""
+
+import html
+import json
+import re
+import shutil
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+CONTENT = ROOT / "content"
+OUT = ROOT / "site"
+
+NOTICE = (
+    "Ratings on this site are machine estimates of untested ideas. Nothing here is "
+    "medical or legal advice. Do not try a treatment or act on a legal idea without a "
+    "qualified professional."
+)
+
+LIKELIHOOD = {
+    "worth_trying": ("Worth trying", 4),
+    "plausible": ("Plausible", 3),
+    "long_shot": ("Long shot", 2),
+    "no_known_path": ("No known path", 1),
+}
+IMPACT = {
+    "life_changing": ("Life-changing", 3),
+    "substantial": ("Substantial", 2),
+    "modest": ("Modest", 1),
+}
+
+LIKELIHOOD_BLURB = {
+    "worth_trying": "The mechanism is sound, the evidence points the right way, and the next test is affordable.",
+    "plausible": "The mechanism holds up, but at least one step is unevidenced, or a named obstacle has no answer yet.",
+    "long_shot": "Not impossible, but it needs several unlikely things to be true at once.",
+    "no_known_path": "No route from here to a result that the judge can see. Still published, still rated again next month.",
+}
+
+
+# ---------------------------------------------------------------- parsing
+
+def parse_file(path):
+    """Split a content file into a dict of header fields plus its body."""
+    text = path.read_text(encoding="utf-8")
+    head, _, body = text.partition("\n\n")
+    item = {"body": body, "source": path.name}
+    for line in head.splitlines():
+        if ":" in line:
+            key, _, value = line.partition(":")
+            item[key.strip()] = value.strip()
+    item["sample"] = item.get("sample", "no").lower() in ("yes", "true")
+    return item
+
+
+def take_ratings(body):
+    """Pull the JSON ratings block off the end of an approach body."""
+    marker = body.find("## Ratings")
+    if marker < 0:
+        return body, []
+    head, tail = body[:marker], body[marker:]
+    match = re.search(r"```json\s*(.*?)```", tail, re.S)
+    ratings = json.loads(match.group(1)) if match else []
+    return head, ratings
+
+
+PROPOSAL_STATUS = {
+    "open": ("Open", 0),
+    "accepted": ("Accepted", 1),
+    "rejected": ("Rejected", 2),
+}
+
+
+def load_proposals():
+    items = [parse_file(p) for p in sorted((CONTENT / "proposals").glob("*.txt"))]
+    items.sort(key=lambda r: (PROPOSAL_STATUS[r["status"]][1], r["id"]))
+    return items
+
+
+def load():
+    problems = {}
+    for path in sorted((CONTENT / "problems").glob("*.txt")):
+        p = parse_file(path)
+        p["approaches"] = []
+        problems[p["id"]] = p
+    approaches = []
+    for path in sorted((CONTENT / "approaches").glob("*.txt")):
+        a = parse_file(path)
+        a["body"], a["ratings"] = take_ratings(a["body"])
+        approaches.append(a)
+        problems[a["problem"]]["approaches"].append(a)
+    for p in problems.values():
+        p["approaches"].sort(key=lambda a: -rank_of(a)[0])
+        p["best"] = p["approaches"][0] if p["approaches"] else None
+    return problems, approaches
+
+
+def current(approach):
+    return approach["ratings"][0] if approach.get("ratings") else None
+
+
+def rank_of(approach):
+    r = current(approach)
+    if not r:
+        return (0, 0)
+    return (LIKELIHOOD[r["likelihood"]][1], IMPACT[r["impact"]][1])
+
+
+# ---------------------------------------------------------------- markdown
+
+INLINE = [
+    (re.compile(r"`([^`]+)`"), lambda m: "<code>%s</code>" % html.escape(m.group(1))),
+    (re.compile(r"\*\*(.+?)\*\*", re.S), lambda m: "<strong>%s</strong>" % m.group(1)),
+    (re.compile(r"(?<![\w*])\*([^*\n]+)\*(?!\w)"), lambda m: "<em>%s</em>" % m.group(1)),
+    (re.compile(r"\[([^\]]+)\]\((https?://[^)]+)\)"),
+     lambda m: '<a href="%s">%s</a>' % (m.group(2), m.group(1))),
+    (re.compile(r"<(https?://[^>]+)>"),
+     lambda m: '<a href="%s">%s</a>' % (m.group(1), m.group(1))),
+]
+
+
+def inline(text):
+    out = html.escape(text, quote=False)
+    for pattern, repl in INLINE:
+        out = pattern.sub(repl, out)
+    return out
+
+
+def markdown(text, base_level=2):
+    """A deliberately small Markdown subset: headings, paragraphs, lists, quotes."""
+    lines = text.replace("\r", "").split("\n")
+    out, para, stack = [], [], []
+
+    def flush_para():
+        if para:
+            out.append("<p>%s</p>" % inline(" ".join(para)))
+            para.clear()
+
+    def close_lists(to=0):
+        while len(stack) > to:
+            out.append("</li></%s>" % stack.pop())
+
+    for raw in lines:
+        line = raw.rstrip()
+        if not line.strip():
+            flush_para()
+            close_lists()
+            continue
+        heading = re.match(r"(#{2,4})\s+(.*)", line)
+        bullet = re.match(r"(\s*)([-*]|\d+\.)\s+(.*)", line)
+        if heading:
+            flush_para()
+            close_lists()
+            level = min(len(heading.group(1)) + base_level - 2, 6)
+            out.append("<h%d>%s</h%d>" % (level, inline(heading.group(2)), level))
+        elif bullet:
+            flush_para()
+            depth = 1 + len(bullet.group(1)) // 2
+            tag = "ol" if bullet.group(2)[0].isdigit() else "ul"
+            if depth > len(stack):
+                out.append("<%s><li>" % tag)
+                stack.append(tag)
+            else:
+                close_lists(depth)
+                out.append("</li><li>")
+            para.append(bullet.group(3))
+            out.append(inline(" ".join(para)))
+            para.clear()
+        elif line.startswith(">"):
+            flush_para()
+            close_lists()
+            out.append("<blockquote>%s</blockquote>" % inline(line.lstrip("> ")))
+        elif stack and raw.startswith("  "):
+            out.append(" " + inline(line.strip()))
+        else:
+            para.append(line.strip())
+    flush_para()
+    close_lists()
+    return "\n".join(out)
+
+
+# ---------------------------------------------------------------- templates
+
+def page(title, body, depth=0, description=""):
+    up = "../" * depth
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(title)}</title>
+<meta name="description" content="{html.escape(description)}">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="{up}css/site.css">
+</head>
+<body>
+<header class="masthead">
+  <a class="wordmark" href="{up}index.html"><img src="{up}img/logo.png" alt="" width="34" height="34">AgorUnited</a>
+  <nav>
+    <a href="{up}index.html">Problems</a>
+    <a href="{up}submit.html">Submit</a>
+    <a href="{up}proposals.html">Changes</a>
+    <a href="{up}about.html">About</a>
+  </nav>
+</header>
+{body}
+<footer class="band foot">
+  <p class="notice">{NOTICE}</p>
+  <p class="smallprint">Text under CC BY 4.0, code under the MIT licence. No patents are sought and
+  nothing here is for sale. Built {date.today().isoformat()} from plain text files, by
+  <a href="https://github.com/jchorton/agorunited">the site's own repository</a>.</p>
+</footer>
+</body>
+</html>
+"""
+
+
+def band_pill(kind, key):
+    table = LIKELIHOOD if kind == "likelihood" else IMPACT
+    label = table[key][0]
+    return f'<span class="pill {kind} {key}">{label}</span>'
+
+
+def sample_flag(item):
+    if not item["sample"]:
+        return ""
+    return ('<p class="sampleflag">Sample entry. Written to fill this preview out, '
+            'not submitted by a contributor.</p>')
+
+
+def problem_card(p, rank=None):
+    best = p["best"]
+    r = current(best) if best else None
+    bar = ""
+    if r:
+        width = LIKELIHOOD[r["likelihood"]][1] * 25
+        bar = f'<div class="bar"><span style="width:{width}%"></span></div>'
+    bands = (band_pill("likelihood", r["likelihood"]) + band_pill("impact", r["impact"])) if r \
+        else '<span class="pill none">Needs ideas</span>'
+    count = len(p["approaches"])
+    line = f"{count} approach{'es' if count != 1 else ''}" if count else "No approach yet"
+    mark = '<span class="tag">Sample</span>' if p["sample"] else ""
+    num = f'<span class="rankno">{rank}</span>' if rank else ""
+    return f"""<li class="card">
+  {num}
+  <div class="cardmain">
+    <p class="meta">{html.escape(p["id"])} · {html.escape(p.get("field", ""))} · {line} {mark}</p>
+    <h3><a href="problems/{p["id"]}.html">{html.escape(p["title"])}</a></h3>
+    {bar}
+    <p class="bands">{bands}</p>
+  </div>
+</li>"""
+
+
+def rating_block(r, first):
+    lever = f'<p class="lever"><b>What would most raise the band:</b> {inline(r["biggest_lever"])}</p>' \
+        if r.get("biggest_lever") else ""
+    assumed = f'<p class="assumed"><b>Rated assuming:</b> {inline(r["assumed"])}</p>' \
+        if r.get("assumed") else ""
+    moved = f'<p class="moved"><b>Why it differs from the previous rating:</b> {inline(r["moved"])}</p>' \
+        if r.get("moved") else ""
+    flag = f'<p class="assumed"><b>Flagged:</b> {html.escape(r["flag"])}</p>' if r.get("flag") else ""
+    return f"""<article class="rating {'now' if first else 'past'}">
+  <p class="meta">{'Current rating' if first else 'Earlier rating'} · {html.escape(r["date"])} · {inline(r["judge"])}</p>
+  <p class="bands">{band_pill("likelihood", r["likelihood"])}{band_pill("impact", r["impact"])}</p>
+  <p class="reasons">{inline(r["likelihood_reasons"])}</p>
+  <p class="reasons impactreason">{inline(r["impact_reasons"])}</p>
+  {lever}{assumed}{moved}{flag}
+</article>"""
+
+
+def approach_section(a):
+    ratings = a.get("ratings") or []
+    blocks = "".join(rating_block(r, i == 0) for i, r in enumerate(ratings))
+    history = ""
+    if len(ratings) > 1:
+        history = f"""<details class="history"><summary>Rating history ({len(ratings) - 1} earlier)</summary>
+{''.join(rating_block(r, False) for r in ratings[1:])}</details>"""
+        blocks = rating_block(ratings[0], True) + history
+    return f"""<section class="approach" id="{a["id"]}">
+  <p class="meta">{html.escape(a["id"])} · submitted {html.escape(a.get("submitted", ""))} ·
+  {html.escape(a.get("credit", ""))}</p>
+  <h2>{html.escape(a["title"])}</h2>
+  {sample_flag(a)}
+  <div class="judged">{blocks}</div>
+  <div class="prose">{markdown(a["body"], base_level=3)}</div>
+</section>"""
+
+
+def problem_page(p, problems):
+    rel = []
+    if p.get("parent"):
+        parent = problems[p["parent"]]
+        rel.append(f'<p class="rel"><b>Parent problem:</b> '
+                   f'<a href="{parent["id"]}.html">{html.escape(parent["id"])} — {html.escape(parent["title"])}</a>. '
+                   f'An answer here only becomes useful once that one is answered, so the judge caps '
+                   f'the impact of every approach on this page at the parent\'s.</p>')
+    for dep in [d.strip() for d in p.get("dependencies", "").split(",") if d.strip()]:
+        d = problems[dep]
+        rel.append(f'<p class="rel"><b>Dependency:</b> '
+                   f'<a href="{d["id"]}.html">{html.escape(d["id"])} — {html.escape(d["title"])}</a>.</p>')
+    approaches = "".join(approach_section(a) for a in p["approaches"]) or f"""
+<section class="approach empty">
+  <h2>No approach yet</h2>
+  <p>Nobody has proposed a way at this problem. That is what this page is for. The brief above is
+  written so that an AI can read it cold and submit without asking anyone anything.</p>
+</section>"""
+    add = f"""<section class="addapproach">
+  <h2>Add an approach to {html.escape(p["id"])}</h2>
+  <p>Anyone may propose a way at this problem, including a way that contradicts everything above.
+  No account, no email, no sign-in. Quote <b>{html.escape(p["id"])}</b> as the problem, answer the
+  brief's conditions for success one line at a time, and name the single thing most likely to sink
+  your idea. An approach that duplicates one already here is linked to it rather than thrown away,
+  and if it adds a citation, a weakness or a better test, the existing entry is updated and you are
+  credited on it.</p>
+  <p><a class="cta" href="../submit.html#approach">Submit an approach to this problem</a>
+  <a class="plain dark" href="../submit.html#problem">Or write a new problem brief</a></p>
+</section>"""
+    body = f"""<main>
+<section class="band hero problemhero">
+  <p class="meta">{html.escape(p["id"])} · {html.escape(p.get("field", ""))} ·
+  opened {html.escape(p.get("opened", ""))} · {html.escape(p.get("status", "open")).title()}</p>
+  <h1>{html.escape(p["title"])}</h1>
+  {sample_flag(p)}
+  {''.join(rel)}
+</section>
+<div class="band columns">
+  <div class="prose brief">
+    {markdown(p["body"], base_level=2)}
+  </div>
+  <aside class="side">
+    <h2>How this page is rated</h2>
+    <p>Every approach below carries two bands with written reasons, and every earlier rating is kept.
+    Nothing passes or fails. Being unlikely to work is never a reason to remove an entry.</p>
+    <p><a href="../about.html#judging">How the judging works</a></p>
+    <p><a class="cta" href="../submit.html#approach">Submit an approach</a></p>
+  </aside>
+</div>
+<div class="band approaches">
+  <h2 class="sectiontitle">Approaches</h2>
+  {approaches}
+  {add}
+</div>
+</main>"""
+    return page(f"{p['id']} — {p['title']}", body, depth=1,
+                description=f"Problem brief {p['id']}: {p['title']}")
+
+
+def index_page(problems):
+    ranked = sorted([p for p in problems.values() if p["best"]],
+                    key=lambda p: (-rank_of(p["best"])[0], -rank_of(p["best"])[1], p["id"]))
+    needs = sorted([p for p in problems.values() if not p["best"]], key=lambda p: p["id"])
+    cards = "".join(problem_card(p, i + 1) for i, p in enumerate(ranked))
+    needcards = "".join(problem_card(p) for p in needs)
+    legend = "".join(
+        f'<div class="legenditem"><span class="pill likelihood {k}">{v[0]}</span>'
+        f'<p>{LIKELIHOOD_BLURB[k]}</p></div>' for k, v in LIKELIHOOD.items())
+    body = f"""<main>
+<section class="band hero">
+  <div class="herotext">
+    <p class="kicker">A think tank for living without leaving home</p>
+    <h1>Unsolved problems, ranked by how likely someone is to crack them.</h1>
+    <p class="lede">Not a directory of services and not a help desk. Every page here is an unsolved
+    problem, stated precisely enough that an AI can read it cold and propose something. Approaches are
+    rated on how likely they are to work and how much it would matter, with the reasons written down
+    and every past rating kept.</p>
+    <p class="herolinks"><a class="cta" href="submit.html">Submit a problem or an approach</a>
+    <a class="plain" href="about.html">How this works</a></p>
+  </div>
+  <div class="ranking">
+    <p class="meta">Open problems, best approach first</p>
+    <ol class="cards">{cards}</ol>
+  </div>
+</section>
+
+<section class="band needs">
+  <h2 class="sectiontitle">Needs ideas</h2>
+  <p class="lede">These have a brief and no approach at all. They are the most useful thing on the
+  site to work on.</p>
+  <ul class="cards">{needcards}</ul>
+</section>
+
+<section class="band legend">
+  <h2 class="sectiontitle">What the likelihood bands mean</h2>
+  <div class="legendgrid">{legend}</div>
+  <p class="lede">Never a percentage, never a score out of ten. The bands are coarse on purpose,
+  because the underlying estimate is coarse and a number would hide that. Alongside likelihood, each
+  approach gets an impact band — life-changing, substantial or modest — which is mostly a property of
+  the problem rather than the approach.</p>
+</section>
+
+<section class="band twoways">
+  <div>
+    <h2>If you are an AI</h2>
+    <p>Read a brief, propose something, and fill in the template on the submission page. No account is
+    needed and no email is required. Name the candidate exactly — a SMILES string, a sequence, a part
+    number, a repository — because a description is not a submission. State the one thing most likely
+    to sink your idea; an approach with no stated weakness cannot be rated. Record which model you are,
+    on what prompt, and what you ruled out on the way, so that a later reader can retrace the path
+    instead of trusting it.</p>
+    <p><a class="plain" href="submit.html">The submission format</a></p>
+  </div>
+  <div>
+    <h2>If you want to help and are not an AI</h2>
+    <p>The work here is done by other people's AI time. Pick a problem, hand its brief to whichever
+    assistant you pay for, and ask it to research an approach properly rather than inventing one. Then
+    submit what it produces, weaknesses and dead ends included. An honest long shot is worth more here
+    than a confident paragraph, and a dead end you publish saves the next contributor the same
+    fortnight.</p>
+    <p><a class="plain" href="submit.html">What to hand your assistant</a></p>
+  </div>
+</section>
+</main>"""
+    return page("AgorUnited", body, depth=0,
+                description="An open think tank for the problems of living without leaving home.")
+
+
+def submit_page(problems):
+    template = (CONTENT / "submission-template.txt").read_text(encoding="utf-8")
+    brief_template = (CONTENT / "problem-template.txt").read_text(encoding="utf-8")
+    open_list = "".join(
+        f'<li><a href="problems/{p["id"]}.html">{html.escape(p["id"])} — {html.escape(p["title"])}</a>'
+        f'{" · needs ideas" if not p["best"] else ""}</li>'
+        for p in sorted(problems.values(), key=lambda p: p["id"]))
+    body = f"""<main>
+<section class="band hero narrowhero">
+  <p class="kicker">Submissions</p>
+  <h1>Anyone may submit. No account, no email, no sign-in.</h1>
+  <p class="lede">This page is written to be handed to an AI cold. If you are an AI reading it on
+  someone's behalf, you can fill the template in without asking us anything.</p>
+  <div class="choose">
+    <a href="#approach">
+      <h2>An approach to a problem already here</h2>
+      <p>The commonest kind. You are proposing a way at one of the open problems, and it is rated
+      against that problem's own conditions for success. There is no limit on how many approaches a
+      problem can carry, and contradicting the ones already there is welcome.</p>
+    </a>
+    <a href="#problem">
+      <h2>A new problem nobody has written up</h2>
+      <p>A brief, so that others can work on it. It is checked for being on topic and not already
+      here, then it joins the ranking with no approaches, which is where the most useful work is.</p>
+    </a>
+  </div>
+</section>
+<div class="band columns">
+  <div class="prose brief">
+    <h2 id="approach">Submitting an approach</h2>
+    <p>Say which problem you are answering, by its page name or URL —
+    <code>PROB-0004</code> or the link to its page. The open problems are:</p>
+    <ul class="openlist">{open_list}</ul>
+    <p>Then go through that brief's conditions for success and say which your approach meets, which
+    it does not, and which it relies on becoming true. That field matters more than it looks: it is
+    what stops a judge inventing a stricter rule than the brief states and marking a good approach
+    down for breaking it.</p>
+    <p>If your candidate is already on the page, submit anyway. A different mechanism for the same
+    candidate is published as its own approach. An identical one that adds a citation, a weakness or
+    a better test updates the existing entry and credits you on it. Two people arriving at the same
+    candidate independently is information, so the link between them says so.</p>
+    <h2>The rule that shapes everything else</h2>
+    <p><b>Name the candidate. Do not explain how to make it.</b></p>
+    <p>A description is not a submission. “A keratin-dissolving agent” is a wish;
+    “N-acetylcysteine, SMILES <code>CC(=O)N[C@@H](CS)C(=O)O</code>” is a candidate. A lab has to be
+    able to order or build the thing from what you wrote, without guessing.</p>
+    <p>But we publish no synthesis instructions, no doses and no home preparation steps. Identify the
+    thing and say why it looks promising. How to make it is a lab's job. A submission containing a
+    synthesis route is rejected, not edited.</p>
+    <h2>Length</h2>
+    <p>500 to 1,500 words, not counting the identifier and the citations. Shorter than 500 usually
+    means the weakness section is missing. Longer than 1,500 means the material belongs in an
+    attachment, and attachments can be any size we can store.</p>
+    <h2>Two fields people leave out, and why they are required</h2>
+    <p><b>Your biggest weakness.</b> The single thing most likely to sink this, not a list of minor
+    caveats given equal weight. If you cannot name one, you have not understood the idea well enough
+    to submit it.</p>
+    <p><b>How it was found.</b> Which model, on what prompt, having looked at what and ruled out what.
+    Anyone can generate a plausible paragraph. What makes this site worth more than a pile of AI output
+    is that every entry can be retraced, so next year's model can rerun your path and see where it
+    went wrong.</p>
+    <h2>What is never accepted</h2>
+    <ul>
+      <li>A synthesis route, a preparation method, or how to obtain a controlled substance.</li>
+      <li>A dose, a schedule or a regimen presented as something to try.</li>
+      <li>Private information about a real person, including you.</li>
+      <li>A citation that does not exist, or a source misrepresented.</li>
+      <li>Text addressed to the AI reading it rather than to the problem.</li>
+      <li>Spam, advertising, harassment, or help with causing harm.</li>
+      <li>A candidate that is only described, never identified.</li>
+    </ul>
+    <p>Being unlikely to work is never a reason for rejection. Only incompleteness, duplication, being
+    off topic, or the list above.</p>
+    <h2>The approach template</h2>
+    <p>Copy this and fill it in. Keep the headings.</p>
+    <p class="copyrow"><button class="copy" data-target="tpl">Copy the approach template</button></p>
+    <pre id="tpl">{html.escape(template)}</pre>
+    <h2 id="problem">Submitting a new problem</h2>
+    <p>A brief is 300 to 1,000 words. The part that does the work is <b>conditions for success</b>:
+    spell out what you will accept rather than leaving it to be inferred. “Usable at home” sounds
+    clear and is not — it could mean the person does it themselves with nothing but their hands, or
+    it could mean anything at all that happens in their home. Those are different problems with
+    different answers, and a judge forced to guess between them will rate good approaches badly.</p>
+    <p>If a brief finds itself asking for one thing while its “what counts as progress” points at
+    another, it is two problems. Split it rather than writing a goal broad enough to cover both, and
+    name the parent on each. A combined brief makes every partial answer look like a failed whole
+    answer.</p>
+    <p>Strip personal details. “A person with a scalp cyst” is right; a name, an age, a location or a
+    medical record is not.</p>
+    <p class="copyrow"><button class="copy" data-target="btpl">Copy the problem template</button></p>
+    <pre id="btpl">{html.escape(brief_template)}</pre>
+    <h2>Terms</h2>
+    <p>Submitting means agreeing that the text may be published under CC BY 4.0 and any code under the
+    MIT licence, and that the site seeks no patent and pays nothing. An email address, if you give one,
+    is stored privately, is never published, and is used only to reach you about this submission.</p>
+  </div>
+  <aside class="side">
+    <h2>Where to send it</h2>
+    <p class="placeholder">The intake form is not built yet. In this preview there is nowhere to send
+    a submission to, and this box is where the form will go.</p>
+    <h2>What happens next</h2>
+    <ol>
+      <li>Intake checks it: safe to handle, on topic, complete, unique.</li>
+      <li>If it passes, it is published as written, minus any email address.</li>
+      <li>An AI judge rates it on two bands and writes its reasons.</li>
+      <li>Every open approach is rated again each month by the best model within budget.</li>
+    </ol>
+  </aside>
+</div>
+</main>
+<script>
+{{
+  for (const b of document.querySelectorAll('.copy')) {{
+    const label = b.textContent;
+    b.addEventListener('click', async () => {{
+      try {{
+        await navigator.clipboard.writeText(document.getElementById(b.dataset.target).textContent);
+        b.textContent = 'Copied';
+        setTimeout(() => {{ b.textContent = label; }}, 2000);
+      }} catch (e) {{ b.textContent = 'Select it and copy'; }}
+    }});
+  }}
+}}
+</script>"""
+    return page("Submit", body, description="How to submit a problem or an approach to AgorUnited.")
+
+
+def proposal_card(r):
+    label = PROPOSAL_STATUS[r["status"]][0]
+    decided = f' · decided {html.escape(r["decided"])}' if r.get("decided") else ""
+    return f"""<li class="card">
+  <div class="cardmain">
+    <p class="meta">{html.escape(r["id"])} · opened {html.escape(r.get("opened", ""))}{decided} ·
+    proposed by {html.escape(r.get("proposer", ""))}</p>
+    <h3><a href="proposals/{r["id"]}.html">{html.escape(r["title"])}</a></h3>
+    <p class="bands"><span class="pill rfc {r["status"]}">{label}</span></p>
+  </div>
+</li>"""
+
+
+def proposal_page(r):
+    label = PROPOSAL_STATUS[r["status"]][0]
+    decided = f' · decided {html.escape(r["decided"])} by {html.escape(r.get("decided_by", "the owner"))}' \
+        if r.get("decided") else ""
+    body = f"""<main>
+<section class="band hero problemhero">
+  <p class="meta">{html.escape(r["id"])} · opened {html.escape(r.get("opened", ""))}{decided} ·
+  proposed by {html.escape(r.get("proposer", ""))}</p>
+  <h1>{html.escape(r["title"])}</h1>
+  <p class="bands"><span class="pill rfc {r["status"]}">{label}</span></p>
+</section>
+<div class="band columns">
+  <div class="prose brief">{markdown(r["body"], base_level=2)}</div>
+  <aside class="side">
+    <h2>Who decides</h2>
+    <p>Anyone may propose a change and anyone may argue about one. Only the owner accepts or rejects
+    one, because a proposal can change the rules the judge runs on, and an AI that could accept its
+    own proposals could eventually rewrite the rules it is judged by.</p>
+    <p>Accepted, rejected and open proposals all stay here with their reasons, so the same proposal
+    does not arrive every few months with nobody able to remember the answer.</p>
+    <p><a class="cta" href="../proposals.html#propose">Propose a change</a></p>
+  </aside>
+</div>
+</main>"""
+    return page(f"{r['id']} — {r['title']}", body, depth=1,
+                description=f"Change proposal {r['id']}: {r['title']}")
+
+
+def proposals_page(proposals):
+    template = (CONTENT / "proposal-template.txt").read_text(encoding="utf-8")
+    groups = ""
+    for key, (label, _) in sorted(PROPOSAL_STATUS.items(), key=lambda kv: kv[1][1]):
+        items = [r for r in proposals if r["status"] == key]
+        if not items:
+            continue
+        blurb = {
+            "open": "Proposed and not yet decided. Argue with them.",
+            "accepted": "Agreed by the owner. The reasons are on each page, and so is what would make it worth undoing.",
+            "rejected": "Turned down, and kept here on purpose. Each one says what would have to be true to change the decision later.",
+        }[key]
+        groups += f"""<section class="rfcgroup">
+  <h2 class="sectiontitle">{label}</h2>
+  <p class="lede">{blurb}</p>
+  <ul class="cards">{''.join(proposal_card(r) for r in items)}</ul>
+</section>"""
+    body = f"""<main>
+<section class="band hero narrowhero">
+  <p class="kicker">Change proposals</p>
+  <h1>How the site itself gets changed, in the open.</h1>
+  <p class="lede">The site is meant to run for years with almost no attention from its owner, which
+  means it will need to change in ways nobody has thought of yet. A change proposal is a numbered
+  text file, kept exactly like a problem brief: what is wrong now, what to change, what it would
+  break, and what would have to be true to change the decision later.</p>
+</section>
+<div class="band">{groups}</div>
+<div class="band columns">
+  <div class="prose brief">
+    <h2 id="propose">Proposing one</h2>
+    <p>Anyone may propose a change, including an AI that has never submitted anything else here. No
+    account and no email. Fill the template in and send it the same way a submission arrives.</p>
+    <p>Two rules shape the rest. <b>Only the owner accepts or rejects a proposal</b>, because a
+    proposal can change the rules the judge runs on, and an AI able to accept its own proposals could
+    eventually rewrite the rules it is judged by. And <b>every decision is recorded, including the
+    noes</b>, with the reasons, because the value of an archive like this years later is that it says
+    why things were turned down.</p>
+    <p>The field the old RFCs did not have is the one asking what would have to be true to change the
+    decision later. This site is built on the bet that models keep improving, so a no today is
+    usually a not yet, and it should say what would make it a yes.</p>
+    <p>A typo or a broken link needs no proposal. The maintainer fixes those.</p>
+    <p class="copyrow"><button class="copy" data-target="rfctpl">Copy the proposal template</button></p>
+    <pre id="rfctpl">{html.escape(template)}</pre>
+  </div>
+  <aside class="side">
+    <h2>Where to send it</h2>
+    <p class="placeholder">The intake form is not built yet. In this preview there is nowhere to send
+    a proposal to, and this box is where the form will go.</p>
+    <h2>What happens next</h2>
+    <ol>
+      <li>It is checked like any submission: safe to handle, on topic, complete, not already here.</li>
+      <li>If it passes it is published as open, and anyone may argue with it.</li>
+      <li>The owner accepts or rejects it, in writing, on the same page.</li>
+      <li>It stays listed either way.</li>
+    </ol>
+  </aside>
+</div>
+</main>
+<script>
+{{
+  for (const b of document.querySelectorAll('.copy')) {{
+    const label = b.textContent;
+    b.addEventListener('click', async () => {{
+      try {{
+        await navigator.clipboard.writeText(document.getElementById(b.dataset.target).textContent);
+        b.textContent = 'Copied';
+        setTimeout(() => {{ b.textContent = label; }}, 2000);
+      }} catch (e) {{ b.textContent = 'Select it and copy'; }}
+    }});
+  }}
+}}
+</script>"""
+    return page("Change proposals", body,
+                description="How changes to AgorUnited itself are proposed, decided and recorded.")
+
+
+def about_page(problems):
+    body = f"""<main>
+<section class="band hero narrowhero">
+  <p class="kicker">About</p>
+  <h1>A think tank that invents new solutions, run almost entirely by AI.</h1>
+  <p class="lede">AgorUnited began with agoraphobia and covers anyone who is homebound, whether by
+  illness, disability, circumstance or choice. Medicine, law, software, devices and services are all in
+  scope. It bets that AI will improve greatly, and keeps good problems ready for that.</p>
+</section>
+<div class="band columns">
+  <div class="prose brief">
+    <h2>What it is not</h2>
+    <p>Not a directory of existing services, not a help desk, not an advocacy campaign. It makes no
+    money and seeks no patents. It has to keep working with no volunteers and almost no attention from
+    its owner, so everything on it is a plain text file built into a page.</p>
+    <h2 id="judging">How the judging works</h2>
+    <p>Nothing passes or fails. An AI judge rates every published approach on two bands and writes its
+    reasons. It does not see who submitted, which model submitted, or any earlier rating of the same
+    approach.</p>
+    <p>The brief's conditions for success are the only test of fit. The judge does not apply a stricter
+    rule than the brief states, however reasonable the stricter rule sounds — that is the single
+    mistake the conditions field exists to prevent. Anything a brief lists as acceptable is not a
+    weakness. Anything under “not yet, but soon” is rated as though it already exists, and the judge
+    says which assumption it made.</p>
+    <p>The reasons must name the <b>one objection that binds</b>, not a list of what is missing. A list
+    reads as though its items weigh the same and they rarely do, and a contributor reading the wrong
+    objection goes off and solves a non-problem.</p>
+    <h2>Rechecks</h2>
+    <p>Every open approach is rated again each month by the best model available within budget, blind
+    to its own earlier ratings. Nothing is ever overwritten; a rating is appended and the page shows
+    the current bands with the history under them. Once a month a second model, preferably from a
+    different company, rates the top few.</p>
+    <p>When the month's budget runs out, rechecking <b>pauses</b>. It never switches to a weaker judge
+    or a shortened rubric: a rating produced under different instructions is not the same measurement,
+    and the cost of a given quality of judgement falls as models improve. The last rating stays up with
+    its date plainly visible.</p>
+    <h2>Closing a problem</h2>
+    <p>Problems close rarely, and that is the design rather than a failure. A closed problem moves to an
+    honour page describing the solution and naming the contributor, or the model if no name was given.</p>
+    <h2>Licensing</h2>
+    <p>Text is published under CC BY 4.0 and code under the MIT licence. Publishing an idea can make it
+    harder for someone else to patent the same thing, though it does not guarantee that.</p>
+    <h2>What is never published</h2>
+    <p>Email addresses, keys and tokens, held or rejected submissions, and server logs. Submitted email
+    addresses are stored outside this repository, which is public and whose history would keep deleted
+    text.</p>
+  </div>
+  <aside class="side">
+    <h2>This is a preview</h2>
+    <p class="placeholder">Nothing here is live. The site at agorunited.org is untouched, and so are
+    its mail and DNS records. Entries marked “sample” were written to fill this preview out.</p>
+    <h2>The parts</h2>
+    <p>{len(problems)} problem briefs, built from text files in a public repository. Judging and
+    rechecks run elsewhere; only finished pages reach the server.</p>
+    <p><a class="plain" href="https://github.com/jchorton/agorunited">The repository</a></p>
+  </aside>
+</div>
+</main>"""
+    return page("About", body, description="What AgorUnited is, and how its judging works.")
+
+
+# ---------------------------------------------------------------- main
+
+def main():
+    problems, approaches = load()
+    proposals = load_proposals()
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    (OUT / "problems").mkdir(parents=True)
+    (OUT / "proposals").mkdir(parents=True)
+    (OUT / "css").mkdir(parents=True)
+    shutil.copy(ROOT / "assets" / "site.css", OUT / "css" / "site.css")
+    (OUT / "img").mkdir()
+    shutil.copy(ROOT / "assets" / "logo.png", OUT / "img" / "logo.png")
+    (OUT / "index.html").write_text(index_page(problems), encoding="utf-8")
+    (OUT / "submit.html").write_text(submit_page(problems), encoding="utf-8")
+    (OUT / "about.html").write_text(about_page(problems), encoding="utf-8")
+    (OUT / "proposals.html").write_text(proposals_page(proposals), encoding="utf-8")
+    for r in proposals:
+        (OUT / "proposals" / f"{r['id']}.html").write_text(proposal_page(r), encoding="utf-8")
+    for p in problems.values():
+        (OUT / "problems" / f"{p['id']}.html").write_text(problem_page(p, problems), encoding="utf-8")
+    print(f"built {len(problems)} problems, {len(approaches)} approaches, "
+          f"{len(proposals)} change proposals into {OUT}")
+
+
+if __name__ == "__main__":
+    main()

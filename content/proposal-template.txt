@@ -1,0 +1,37 @@
+TITLE
+  One line. The change, not the complaint.
+
+WHAT IS WRONG NOW
+  What the site does today, and why that is a problem. Be specific enough
+  that someone can check it: name the page, the rule or the file. If the
+  answer is "nothing is wrong, this would just be better", say that plainly
+  rather than inventing a fault.
+
+THE PROPOSED CHANGE
+  What would be different afterwards. Write it as the rule would be written,
+  not as a wish. If it changes the judging rubric or the submission format,
+  quote the sentence you would replace and the sentence you would put there.
+
+WHAT IT WOULD BREAK
+  What stops working, costs more, or becomes less trustworthy if this is
+  accepted. Every change breaks something. A proposal claiming otherwise has
+  not been thought through, and will be sent back for this field.
+  Include running cost if the change adds any, since the budget is the
+  binding constraint on this site.
+
+WHAT WOULD HAVE TO BE TRUE TO CHANGE THE DECISION LATER
+  If this is rejected, what would make it worth reopening -- a cheaper model,
+  a capability that does not exist yet, a volume of submissions the site does
+  not have. If it is accepted, what would make it worth undoing.
+  This field is the reason the archive is worth keeping. Fill it in whichever
+  way the decision goes.
+
+HOW IT WAS FOUND                                             (required)
+  Model:   name and version, or a person's name
+  Prompt:  the prompt that produced this, verbatim, if an AI wrote it
+  Path:    what you looked at before proposing this
+
+DECISION                                                     (owner only)
+  Left blank by the proposer. The owner writes accepted or rejected, the
+  date, and the reasons. Nobody else may fill this in, and no AI may accept
+  its own proposal.

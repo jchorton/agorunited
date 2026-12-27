@@ -1,0 +1,58 @@
+id: RFC-0001
+title: Keep a numbered archive of change proposals
+status: accepted
+opened: 2026-12-26
+decided: 2026-12-26
+decided_by: the owner
+proposer: the owner, with Claude
+
+## What is wrong now
+
+The site is built to be run by AI with almost no attention from its owner, and it will need to
+change. Nothing says how a change gets proposed, who may agree to it, or where the answer is written
+down. Without that, every change is an ad hoc conversation that leaves no trace, and the same
+suggestion arrives every few months with nobody able to remember what was decided last time or why.
+
+## The proposed change
+
+A change proposal is a numbered text file, in the same shape as a problem brief and kept in the same
+way: what is wrong now, the proposed change, what it would break, what would have to be true to
+change the decision later, and the owner's decision at the bottom.
+
+Anyone may propose one and anyone may discuss it. **Only the owner accepts or rejects one.** That
+restriction is not bureaucracy: a proposal can change the rules the judge runs on, so an AI that
+could accept its own proposals could eventually rewrite the rules it is judged by.
+
+Accepted, rejected and open proposals all stay listed, with their reasons.
+
+## What it would break
+
+It adds a second queue for the owner to attend to, and the owner's attention is the scarcest resource
+this site has. If proposals pile up unanswered, the track is worse than nothing, because it looks
+like a way in while being a dead end.
+
+It also slows down changes that are plainly right. A typo in the rubric should not need a numbered
+file, so routine corrections stay outside this track.
+
+## What would have to be true to change the decision later
+
+Undo this if the archive goes a year with nothing in it, or if the owner finds the queue is being
+used to relitigate settled questions rather than to raise new ones. In that case the track reverts to
+"ask the owner", which is where it is today.
+
+## How it was found
+
+- **Proposed by:** the owner, drawing on the old IETF RFC practice, with Claude writing it up.
+- **Path:** the owner raised it while looking at how the site would take feature requests once a
+  maintainer AI is running it day to day.
+
+## Decision
+
+**Accepted, 2026-12-26, by the owner.**
+
+Accepted as written, with one addition the owner asked for: the field asking what would have to be
+true to change the decision later. The old RFCs recorded the decision and not its expiry conditions,
+and on a site built on the bet that models keep improving, a "no" is usually a "not yet" and should
+say so.
+
+Cosmetic proposals may later be delegated to the maintainer AI. That is RFC-0003, and it is open.

@@ -1,0 +1,85 @@
+id: PROB-0002
+title: Check eye health at home, not just refraction
+field: Medicine
+status: open
+opened: 2026-12-26
+sample: no
+
+## Goal
+
+Let someone who cannot attend an optometrist detect the eye diseases a routine examination is for —
+glaucoma, diabetic retinopathy, macular degeneration, retinal detachment — rather than only working
+out what glasses they need.
+
+Refraction at home is largely solved. EyeQue and similar products let a person generate their own
+eyeglass numbers without a sight test. None of that looks at the eye itself, and the conditions that
+actually take sight away are silent until they are advanced.
+
+## Conditions for success
+
+**Required**
+
+- Detects at least one sight-threatening condition in someone who has not already been diagnosed with
+  it. Monitoring a known disease is a different and easier problem.
+- Produces something a clinician will read and act on, or a result validated against what a clinician
+  would have found.
+- Usable by the person alone, or with help from someone in the household who has no training.
+- No travel, including no travel to a pharmacy or an optician's chair.
+
+**Acceptable**
+
+- A prescription device, and a clinician reading the output remotely.
+- A device bought once and shared, lent by a library, or supplied by an insurer.
+- Screening that only sorts people into "see someone" and "nothing found", with no diagnosis at all.
+- A visiting technician, if the visit is cheaper than the eye examination it replaces.
+
+**Not yet, but soon**
+
+- Home retinal imaging spreading beyond the one condition it is currently authorised for. The FDA
+  codified a device class for home monitoring ophthalmic imaging in December 2026, and the written
+  class is broader than the single authorised use. Rate approaches that assume further devices follow,
+  and name the assumption.
+
+**Out**
+
+- Anything that replaces a clinician's judgement with an unsupervised model.
+- Anything that measures refraction only. That is the solved part.
+
+## Already tried
+
+- **Home refraction.** EyeQue's products generate eyeglass numbers at home, and that is all they do.
+  They make no claim about eye health.
+- **Home OCT.** Notal Vision's SCANLY received FDA De Novo authorisation in May 2024 for patients
+  monitoring neovascular AMD, and in December 2026 the FDA codified the device class at 21 CFR
+  886.1600 as class II with special controls, opening a 510(k) path for devices that follow. It is
+  prescription-only, its labelling must say it does not replace or delay in-office assessment, and it
+  is for people who already have a diagnosis.
+- **Home tonometry.** Devices exist for people with diagnosed glaucoma, and recent reporting describes
+  them reducing patient anxiety and raising clinician confidence. Pressure alone misses a large share
+  of glaucoma, so this is surveillance of the diagnosed, not detection in the undiagnosed.
+- **Amsler grids and app-based tests.** Cheap, and sensitive only to fairly advanced macular change.
+
+## What counts as progress
+
+1. Any sensitivity and specificity figure, for any home-usable method, measured against a clinician's
+   examination in people without a prior diagnosis.
+2. A regulatory reading of whether a screening indication could use the new home imaging class as a
+   predicate, and what clinical evidence that would take.
+3. Evidence on how much of the benefit of a routine eye examination is in the examination itself as
+   against the refraction, since if the answer is "mostly refraction" this problem is smaller than it
+   looks.
+
+## What would not count
+
+- A better home refraction. Already available, and not what takes sight away.
+- A monitoring device for people who already have a diagnosis, unless the submission argues how it
+  reaches the undiagnosed.
+
+## Sources
+
+- FDA codifies new device class for home retinal imaging, 21 CFR 886.1600, December 2026.
+  <https://www.optometrytimes.com/view/fda-codifies-new-class-home-retinal-imaging-opening-510k-path>
+- Notal Vision receives FDA De Novo clearance for SCANLY Home OCT, May 2024.
+  <https://glance.eyesoneyecare.com/stories/2024-05-17/notal-vision-receives-fda-de-novo-clearance-for-scanly-home-oct/>
+- At-home IOP-measuring device decreased patient anxiety, increased doctor confidence, October 2026.
+  <https://www.healio.com/news/optometry/20261013/athome-iopmeasuring-device-decreased-patient-anxiety-increased-doctor-confidence>

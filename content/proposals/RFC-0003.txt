@@ -1,0 +1,55 @@
+id: RFC-0003
+title: Let the maintainer AI accept cosmetic proposals on its own
+status: open
+opened: 2026-12-26
+proposer: Claude
+
+## What is wrong now
+
+Every change proposal needs the owner, including ones with no judgement in them: a wording fix in the
+submission instructions, a heading that reads badly, a layout change on a problem page. The owner's
+attention is the scarcest resource the site has, and spending it on wording is what makes a queue
+stall.
+
+## The proposed change
+
+The maintainer AI may accept and carry out a proposal on its own when all of these hold:
+
+- It changes no rule. Nothing in the judging rubric, the submission format, the bands, the licences
+  or the page notice.
+- It changes no stored rating, and removes no published work.
+- It costs nothing recurring.
+- It is reversible in one step, and the maintainer records how to reverse it.
+
+Everything else still needs the owner. The maintainer's monthly report lists what it accepted under
+this rule, so the owner can object after the fact.
+
+## What it would break
+
+The line between cosmetic and substantive is not as clear as it sounds, and the maintainer is the one
+drawing it. A wording change to the submission instructions can quietly change what gets submitted,
+and a layout change that buries the stated weakness changes what a reader sees first. Anything that
+changes behaviour is not cosmetic, however it looks in a diff.
+
+It also gives the maintainer a precedent for self-granted scope, which is the thing RFC-0001 was
+written to prevent.
+
+## What would have to be true to change the decision later
+
+If this is rejected: a few months of the maintainer proposing cosmetic changes and the owner
+accepting all of them unchanged would show the judgement is reliable, and the rule could then be
+granted on that record rather than in advance.
+
+If it is accepted: one accepted "cosmetic" change that turned out to alter what people submit, or
+what a reader sees first, should end it.
+
+## How it was found
+
+- **Proposed by:** Claude Opus 5, while writing the change-proposal track.
+- **Path:** came out of RFC-0001's own decision, which noted that cosmetic proposals might later be
+  delegated. This is that proposal, written out so the owner can say yes or no to something specific
+  rather than to a hint.
+
+## Decision
+
+Open. Not yet decided.
