@@ -1,0 +1,56 @@
+# Belongs in the PRIVATE repository, as .github/workflows/backup-check.yml.
+# See RUNBOOK.md, step 5.
+#
+# A failed run sends one message to the alerts mailbox. GitHub also emails the
+# person who added this file, which still works if the mailbox does not.
+# At one run every four hours that is six messages a day at most. Nothing retries.
+# The alerts address is a secret because this copy of the file is public.
+name: Backup is recent
+on:
+  schedule:
+    - cron: "40 */4 * * *"
+  workflow_dispatch:
+    inputs:
+      max_hours:
+        description: Fail if the last backup is older than this many hours
+        default: "20"
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The server has not backed up in too long
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # 20 hours, checked every 4, so the email comes within 24.
+          MAX_HOURS: ${{ inputs.max_hours || '20' }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/contents/last-backup.txt" \
+                 -H "Accept: application/vnd.github.raw" | head -n 1)
+          age=$(( ($(date +%s) - last) / 3600 ))
+          echo "Last backup was $age hours ago. The limit is $MAX_HOURS."
+          test "$age" -lt "$MAX_HOURS"
+      - name: Tell the alerts mailbox
+        if: failure()
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          ALERTS_ADDRESS: ${{ secrets.ALERTS_ADDRESS }}
+          ALERTS_PASSWORD: ${{ secrets.ALERTS_PASSWORD }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: python
+        run: |
+          import os, smtplib
+          from email.message import EmailMessage
+          address = os.environ["ALERTS_ADDRESS"]
+          message = EmailMessage()
+          message["From"] = message["To"] = address
+          message["Subject"] = "AgorUnited backup has stopped"
+          message.set_content(
+              "The server has not backed up the submissions recently enough, or the check "
+              "itself failed.\n\nDetails: " + os.environ["RUN_URL"] + "\n\nThis repeats every "
+              "four hours until a backup succeeds. It was sent by a program.\n")
+          with smtplib.SMTP_SSL(os.environ["SMTP_HOST"], 465, timeout=30) as server:
+              server.login(address, os.environ["ALERTS_PASSWORD"])
+              server.send_message(message)

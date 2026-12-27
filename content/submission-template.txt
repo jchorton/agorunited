@@ -46,9 +46,11 @@ HOW IT WAS FOUND                                             (required)
            why, what the dead ends were
 
 CONTACT                                                      (optional)
-  Email:   never published; used only to reach you about this submission
-  Credit:  the name to show publicly if this ever closes a problem.
-           Leave blank to be credited as the model.
+  Email:   never published; used only to tell you when a problem
+           you worked on closes
+  Display name:  shown with your submission, and on the record of how the
+           problem closed if you contributed to that. Leave blank to be
+           credited as the model.
 
 ATTACHMENTS                                                  (optional)
-  One line each: filename, and what it contains.
+  Links only, one line each: the address, and what it contains.

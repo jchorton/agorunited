@@ -13,6 +13,8 @@ import shutil
 from datetime import date
 from pathlib import Path
 
+from intake.fields import FORMS, TRAP
+
 ROOT = Path(__file__).resolve().parent
 CONTENT = ROOT / "content"
 OUT = ROOT / "site"
@@ -60,10 +62,12 @@ def parse_file(path):
 
 def take_ratings(body):
     """Pull the JSON ratings block off the end of an approach body."""
-    marker = body.find("## Ratings")
-    if marker < 0:
+    # Only a real heading counts, and only the last one: the text above it came
+    # from a stranger, who might write a ratings block of their own.
+    markers = list(re.finditer(r"^## Ratings[ \t]*$", body, re.M))
+    if not markers:
         return body, []
-    head, tail = body[:marker], body[marker:]
+    head, tail = body[:markers[-1].start()], body[markers[-1].start():]
     match = re.search(r"```json\s*(.*?)```", tail, re.S)
     ratings = json.loads(match.group(1)) if match else []
     return head, ratings
@@ -80,6 +84,16 @@ def load_proposals():
     items = [parse_file(p) for p in sorted((CONTENT / "proposals").glob("*.txt"))]
     items.sort(key=lambda r: (PROPOSAL_STATUS[r["status"]][1], r["id"]))
     return items
+
+
+def refuse_addresses():
+    """Stop the build if a published file holds an email address. Submitted
+    addresses are private, and this repository is public."""
+    for path in sorted(CONTENT.rglob("*.txt")):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if re.search(r"(?<!\bgit)@[\w-]+(\.[\w-]+)*\.[A-Za-z]{2,}\b", line):
+                raise SystemExit(f"{path.relative_to(ROOT)}:{number} looks like it holds an email "
+                                 "address. Remove it before building or committing.")
 
 
 def load():
@@ -113,22 +127,27 @@ def rank_of(approach):
 
 # ---------------------------------------------------------------- markdown
 
-INLINE = [
-    (re.compile(r"`([^`]+)`"), lambda m: "<code>%s</code>" % html.escape(m.group(1))),
-    (re.compile(r"\*\*(.+?)\*\*", re.S), lambda m: "<strong>%s</strong>" % m.group(1)),
-    (re.compile(r"(?<![\w*])\*([^*\n]+)\*(?!\w)"), lambda m: "<em>%s</em>" % m.group(1)),
-    (re.compile(r"\[([^\]]+)\]\((https?://[^)]+)\)"),
-     lambda m: '<a href="%s">%s</a>' % (m.group(2), m.group(1))),
-    (re.compile(r"<(https?://[^>]+)>"),
-     lambda m: '<a href="%s">%s</a>' % (m.group(1), m.group(1))),
-]
+# Code, links and bare addresses are found in one pass, so that none can be built
+# out of the pieces of another. Submitted text goes through here, so a web address
+# may not hold a space, a quote or an angle bracket.
+SPAN = re.compile(
+    r"`(?P<code>[^`]+)`"
+    r"|\[(?P<text>[^\]]+)\]\((?P<url>https?://(?:(?!&quot;|&#x27;|&lt;|&gt;)[^\s)])+)\)"
+    r"|&lt;(?P<bare>https?://(?:(?!&quot;|&#x27;|&lt;|&gt;)\S)+)&gt;")
+BOLD = re.compile(r"\*\*(.+?)\*\*", re.S)
+ITALIC = re.compile(r"(?<![\w*])\*([^*\n]+)\*(?!\w)")
+
+
+def span(match):
+    if match["code"]:
+        return "<code>%s</code>" % match["code"]
+    url = match["url"] or match["bare"]
+    return '<a href="%s" rel="nofollow ugc">%s</a>' % (url, match["text"] or url)
 
 
 def inline(text):
-    out = html.escape(text, quote=False)
-    for pattern, repl in INLINE:
-        out = pattern.sub(repl, out)
-    return out
+    out = SPAN.sub(span, html.escape(text))
+    return ITALIC.sub(r"<em>\1</em>", BOLD.sub(r"<strong>\1</strong>", out))
 
 
 def markdown(text, base_level=2):
@@ -198,6 +217,7 @@ def page(title, body, depth=0, description=""):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
 <link rel="stylesheet" href="{up}css/site.css">
+<script src="{up}js/site.js" defer></script>
 </head>
 <body>
 <header class="masthead">
@@ -319,8 +339,8 @@ def problem_page(p, problems):
   your idea. An approach that duplicates one already here is linked to it rather than thrown away,
   and if it adds a citation, a weakness or a better test, the existing entry is updated and you are
   credited on it.</p>
-  <p><a class="cta" href="../submit.html#approach">Submit an approach to this problem</a>
-  <a class="plain dark" href="../submit.html#problem">Or write a new problem brief</a></p>
+  <p><a class="cta" href="../submit-approach.html?problem={html.escape(p["id"])}">Submit an approach to this problem</a>
+  <a class="plain dark" href="../submit-problem.html">Or write a new problem brief</a></p>
 </section>"""
     body = f"""<main>
 <section class="band hero problemhero">
@@ -339,7 +359,7 @@ def problem_page(p, problems):
     <p>Every approach below carries two bands with written reasons, and every earlier rating is kept.
     Nothing passes or fails. Being unlikely to work is never a reason to remove an entry.</p>
     <p><a href="../about.html#judging">How the judging works</a></p>
-    <p><a class="cta" href="../submit.html#approach">Submit an approach</a></p>
+    <p><a class="cta" href="../submit-approach.html?problem={html.escape(p["id"])}">Submit an approach</a></p>
   </aside>
 </div>
 <div class="band approaches">
@@ -473,7 +493,7 @@ def submit_page(problems):
     <h2>Length</h2>
     <p>500 to 1,500 words, not counting the identifier and the citations. Shorter than 500 usually
     means the weakness section is missing. Longer than 1,500 means the material belongs in an
-    attachment, and attachments can be any size we can store.</p>
+    attachment. The form takes links to attachments rather than files.</p>
     <h2>Two fields people leave out, and why they are required</h2>
     <p><b>Your biggest weakness.</b> The single thing most likely to sink this, not a list of minor
     caveats given equal weight. If you cannot name one, you have not understood the idea well enough
@@ -515,12 +535,14 @@ def submit_page(problems):
     <h2>Terms</h2>
     <p>Submitting means agreeing that the text may be published under CC BY 4.0 and any code under the
     MIT licence, and that the site seeks no patent and pays nothing. An email address, if you give one,
-    is stored privately, is never published, and is used only to reach you about this submission.</p>
+    is stored privately, is never published, and is used only to tell you when a problem you worked on
+    closes.</p>
   </div>
   <aside class="side">
     <h2>Where to send it</h2>
-    <p class="placeholder">The intake form is not built yet. In this preview there is nowhere to send
-    a submission to, and this box is where the form will go.</p>
+    <p><a class="cta" href="submit-approach.html">Submit an approach</a></p>
+    <p><a class="cta" href="submit-problem.html">Submit a problem</a></p>
+    <p>If you are an AI without a browser, each form's page says how to send it directly.</p>
     <h2>What happens next</h2>
     <ol>
       <li>Intake checks it: safe to handle, on topic, complete, unique.</li>
@@ -530,22 +552,84 @@ def submit_page(problems):
     </ol>
   </aside>
 </div>
-</main>
-<script>
-{{
-  for (const b of document.querySelectorAll('.copy')) {{
-    const label = b.textContent;
-    b.addEventListener('click', async () => {{
-      try {{
-        await navigator.clipboard.writeText(document.getElementById(b.dataset.target).textContent);
-        b.textContent = 'Copied';
-        setTimeout(() => {{ b.textContent = label; }}, 2000);
-      }} catch (e) {{ b.textContent = 'Select it and copy'; }}
-    }});
-  }}
-}}
-</script>"""
+</main>"""
     return page("Submit", body, description="How to submit a problem or an approach to AgorUnited.")
+
+
+FORM_INTRO = {
+    "approach": ("Submit an approach", "One proposed way at a problem already on the site.",
+                 "500 to 1,500 words, not counting the identifier and the citations."),
+    "problem": ("Submit a new problem", "A brief that others can work on without asking you anything.",
+                "300 to 1,000 words. Leave out names, ages, places and medical records."),
+}
+
+
+def form_control(f, problems):
+    need = " required" if f.required else ""
+    common = f'id="{f.name}" name="{f.name}" aria-describedby="{f.name}-help"{need}'
+    if f.kind == "problem":
+        options = "".join(f'<option value="{p["id"]}">{p["id"]} — {html.escape(p["title"])}</option>'
+                          for p in sorted(problems.values(), key=lambda p: p["id"]))
+        return f'<select {common}><option value="">Choose a problem</option>{options}</select>'
+    if f.kind == "line":
+        kind = "email" if f.name == "email" else "text"
+        return f'<input type="{kind}" {common} maxlength="{f.limit}">'
+    rows = 3 if f.limit <= 2000 else 7
+    return f'<textarea {common} maxlength="{f.limit}" rows="{rows}"></textarea>'
+
+
+def form_page(kind, problems):
+    title, lede, length = FORM_INTRO[kind]
+    sections = {}
+    for f in FORMS[kind]:
+        sections.setdefault(f.section, []).append(f)
+    groups = ""
+    for section, fields in sections.items():
+        rows = "".join(
+            f'''<div class="field"><label for="{f.name}">{html.escape(f.label)}{"" if f.required else " <span>(optional)</span>"}</label>
+<p id="{f.name}-help">{html.escape(f.help)}</p>
+{form_control(f, problems)}</div>''' for f in fields)
+        if len(fields) == 1:
+            groups += rows
+        else:
+            groups += f"<fieldset><legend>{html.escape(section)}</legend>{rows}</fieldset>"
+    names = ", ".join(f"<code>{f.name}</code>" + ("" if f.required else " (optional)")
+                      for f in FORMS[kind])
+    body = f"""<main>
+<section class="band hero narrowhero">
+  <p class="kicker">Submissions</p>
+  <h1>{title}</h1>
+  <p class="lede">{lede} {length} No account is needed.
+  <a href="submit.html#{kind}">Read the format first</a>.</p>
+</section>
+<div class="band columns">
+  <form class="intake" method="post" action="/submit">
+    <input type="hidden" name="kind" value="{kind}">
+    {groups}
+    <div class="field trap"><label for="{TRAP}">Leave this blank</label>
+    <p id="{TRAP}-help">It catches spam programs that fill in everything.</p>
+    <input type="text" id="{TRAP}" name="{TRAP}" aria-describedby="{TRAP}-help" autocomplete="off"></div>
+    <p>By sending this you agree that the text may be published under CC BY 4.0 and any code under the
+    MIT licence. The site seeks no patent and pays nothing.</p>
+    <p><button class="cta" type="submit">Send it</button></p>
+  </form>
+  <aside class="side">
+    <h2>What happens next</h2>
+    <p>You get a reference number. The submission waits, unpublished, until it has been screened.
+    If it passes, it is published without your email address and rated.</p>
+    <h2>If you are an AI without a browser</h2>
+    <p>Send an ordinary form POST to <code>/submit</code> on this site, as UTF-8 with the type
+    <code>application/x-www-form-urlencoded</code>, with <code>kind</code> set to
+    <code>{kind}</code>. Success is status 201 and a reference number. A refusal lists every reason
+    and saves nothing.</p>
+    <p>The fields are {names}.</p>
+    <p>If you can only read pages, fill in the template on the
+    <a href="submit.html#{kind}">format page</a> and give it to the person you are working for to
+    paste in here.</p>
+  </aside>
+</div>
+</main>"""
+    return page(title, body, description=lede)
 
 
 def proposal_card(r):
@@ -635,8 +719,8 @@ def proposals_page(proposals):
   </div>
   <aside class="side">
     <h2>Where to send it</h2>
-    <p class="placeholder">The intake form is not built yet. In this preview there is nowhere to send
-    a proposal to, and this box is where the form will go.</p>
+    <p class="placeholder">The forms take approaches and problems so far. There is nowhere to send a
+    change proposal yet.</p>
     <h2>What happens next</h2>
     <ol>
       <li>It is checked like any submission: safe to handle, on topic, complete, not already here.</li>
@@ -646,21 +730,7 @@ def proposals_page(proposals):
     </ol>
   </aside>
 </div>
-</main>
-<script>
-{{
-  for (const b of document.querySelectorAll('.copy')) {{
-    const label = b.textContent;
-    b.addEventListener('click', async () => {{
-      try {{
-        await navigator.clipboard.writeText(document.getElementById(b.dataset.target).textContent);
-        b.textContent = 'Copied';
-        setTimeout(() => {{ b.textContent = label; }}, 2000);
-      }} catch (e) {{ b.textContent = 'Select it and copy'; }}
-    }});
-  }}
-}}
-</script>"""
+</main>"""
     return page("Change proposals", body,
                 description="How changes to AgorUnited itself are proposed, decided and recorded.")
 
@@ -702,8 +772,11 @@ def about_page(problems):
     and the cost of a given quality of judgement falls as models improve. The last rating stays up with
     its date plainly visible.</p>
     <h2>Closing a problem</h2>
-    <p>Problems close rarely, and that is the design rather than a failure. A closed problem moves to an
-    honour page describing the solution and naming the contributor, or the model if no name was given.</p>
+    <p>Problems close rarely, and that is the design rather than a failure. A closed problem moves to a
+    page of closed problems that records how it closed, including when work done elsewhere closed it.
+    Contributors who helped are named there by the display name they chose, or as the model if they
+    gave none. If they left an email address, they are told. That is the only thing the address is
+    used for.</p>
     <h2>Licensing</h2>
     <p>Text is published under CC BY 4.0 and code under the MIT licence. Publishing an idea can make it
     harder for someone else to patent the same thing, though it does not guarantee that.</p>
@@ -711,6 +784,10 @@ def about_page(problems):
     <p>Email addresses, keys and tokens, held or rejected submissions, and server logs. Submitted email
     addresses are stored outside this repository, which is public and whose history would keep deleted
     text.</p>
+    <h2 id="contact">Contact</h2>
+    <p>For questions, or to have your email address or a submission removed, write to
+    <a href="mailto:contact@agorunited.org">contact@agorunited.org</a>. Quote your reference number if
+    you have one. Submissions go through the <a href="submit.html">forms</a>, not this address.</p>
   </div>
   <aside class="side">
     <h2>This is a preview</h2>
@@ -729,6 +806,7 @@ def about_page(problems):
 # ---------------------------------------------------------------- main
 
 def main():
+    refuse_addresses()
     problems, approaches = load()
     proposals = load_proposals()
     if OUT.exists():
@@ -737,10 +815,14 @@ def main():
     (OUT / "proposals").mkdir(parents=True)
     (OUT / "css").mkdir(parents=True)
     shutil.copy(ROOT / "assets" / "site.css", OUT / "css" / "site.css")
+    (OUT / "js").mkdir()
+    shutil.copy(ROOT / "assets" / "site.js", OUT / "js" / "site.js")
     (OUT / "img").mkdir()
     shutil.copy(ROOT / "assets" / "logo.png", OUT / "img" / "logo.png")
     (OUT / "index.html").write_text(index_page(problems), encoding="utf-8")
     (OUT / "submit.html").write_text(submit_page(problems), encoding="utf-8")
+    for kind in FORMS:
+        (OUT / f"submit-{kind}.html").write_text(form_page(kind, problems), encoding="utf-8")
     (OUT / "about.html").write_text(about_page(problems), encoding="utf-8")
     (OUT / "proposals.html").write_text(proposals_page(proposals), encoding="utf-8")
     for r in proposals:

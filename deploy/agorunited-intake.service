@@ -1,0 +1,33 @@
+# Install as /etc/systemd/system/agorunited-intake.service
+[Unit]
+Description=AgorUnited submission form receiver
+After=network.target
+
+[Service]
+User=agorunited-intake
+Group=agorunited-intake
+UMask=0027
+WorkingDirectory=/opt/agorunited
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/gunicorn --workers 1 --threads 4 --bind 127.0.0.1:8011 intake.receiver:app
+Restart=on-failure
+RestartSec=5
+
+# It may write to the private folder and answer nginx. Nothing else.
+ProtectSystem=strict
+ReadWritePaths=/var/lib/agorunited
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+IPAddressDeny=any
+IPAddressAllow=localhost
+RestrictAddressFamilies=AF_INET AF_UNIX
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+MemoryMax=100M
+TasksMax=20
+
+[Install]
+WantedBy=multi-user.target
