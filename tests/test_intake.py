@@ -206,6 +206,35 @@ class Pages(unittest.TestCase):
             section = build.approach_section(a)
             self.assertLess(section.index("ratingsnote"), section.index('class="judged"'))
 
+    def test_the_panel_only_quotes(self):
+        _, approaches = build.load()
+        for a in approaches:
+            r, source = build.current(a), " ".join(a["body"].split())
+            self.assertIn(build.objection_in(r["likelihood_reasons"]), r["likelihood_reasons"])
+            self.assertIn(build.test_caveat_in(r["likelihood_reasons"]), r["likelihood_reasons"])
+            test = " ".join(build.opening_of(a["body"], build.TEST_HEADING).split())
+            self.assertTrue(test, a["id"])
+            self.assertIn(test.removesuffix(" […]").removesuffix("**"), source)
+            self.assertIn(f'id="{a["id"]}-test"', build.approach_section(a))
+
+    def test_the_objection_is_found_or_everything_is_shown(self):
+        named = "It works. The test would not settle the binding objection. The binding objection is cost."
+        self.assertEqual(build.objection_in(named), "The binding objection is cost.")
+        self.assertEqual(build.test_caveat_in(named), "The test would not settle the binding objection.")
+        unnamed = "It works. Nobody has tried it."
+        self.assertEqual(build.objection_in(unnamed), unnamed)
+        self.assertEqual(build.test_caveat_in(unnamed), "")
+
+    def test_a_long_test_stops_at_a_sentence(self):
+        body = "## Next and cheapest test\n\n" + "One sentence here. " * 60 + "\n\n## Sources\n"
+        text = build.opening_of(body, build.TEST_HEADING)
+        self.assertLessEqual(len(text), 710)
+        self.assertTrue(text.endswith("here. […]"))
+
+    def test_the_two_bands_read_apart_as_plain_text(self):
+        text = re.sub(r"<[^>]+>", "", build.gauge({"likelihood": "plausible", "impact": "modest"}))
+        self.assertEqual(" ".join(text.split()), "Likelihood: Plausible · Impact: Modest")
+
     def test_a_retired_number_takes_no_submissions(self):
         self.assertFalse(receiver.problem_is_open("PROB-0004"))
         self.assertTrue(receiver.problem_is_open("PROB-0003"))
