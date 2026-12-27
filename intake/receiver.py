@@ -148,6 +148,9 @@ def check(form):
             reasons.append(f"“{f.label}” ({f.name}) is required.")
         elif len(value) > f.limit:
             reasons.append(f"“{f.label}” ({f.name}) is over its limit of {f.limit:,} characters.")
+        if f.name == "packet" and EMAIL.search(value):
+            reasons.append(f"“{f.label}” ({f.name}) holds an email address. Link to the office’s "
+                           "own public contact page instead.")
         values[f.name] = value
     if values.get("email") and not EMAIL.fullmatch(values.get("email")):
         reasons.append("The email address does not look complete. Correct it or leave it blank.")

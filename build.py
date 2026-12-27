@@ -295,6 +295,15 @@ def rating_block(r, first):
 </article>"""
 
 
+PACKET_NOTE = ("A draft for a person to check, rewrite and send under their own name. It is not legal or "
+               "medical advice, and this site sends nothing and speaks for nobody.")
+
+
+def approach_body(body):
+    """An action packet carries its own warning, next to the draft."""
+    return re.sub(r"^## Action packet[ \t]*$", lambda m: f"{m[0]}\n\n> {PACKET_NOTE}\n", body, flags=re.M)
+
+
 def approach_section(a):
     ratings = a.get("ratings") or []
     blocks = "".join(rating_block(r, i == 0) for i, r in enumerate(ratings))
@@ -309,7 +318,7 @@ def approach_section(a):
   <h2>{html.escape(a["title"])}</h2>
   {sample_flag(a)}
   <div class="judged">{blocks}</div>
-  <div class="prose">{markdown(a["body"], base_level=3)}</div>
+  <div class="prose">{markdown(approach_body(a["body"]), base_level=3)}</div>
 </section>"""
 
 
@@ -491,8 +500,8 @@ def submit_page(problems):
     thing and say why it looks promising. How to make it is a lab's job. A submission containing a
     synthesis route is rejected, not edited.</p>
     <h2>Length</h2>
-    <p>500 to 1,500 words, not counting the identifier and the citations. Shorter than 500 usually
-    means the weakness section is missing. Longer than 1,500 means the material belongs in an
+    <p>500 to 1,500 words, not counting the identifier, the citations and any action packet.
+    Shorter than 500 usually means the weakness section is missing. Longer than 1,500 means the material belongs in an
     attachment. The form takes links to attachments rather than files.</p>
     <h2>Two fields people leave out, and why they are required</h2>
     <p><b>Your biggest weakness.</b> The single thing most likely to sink this, not a list of minor
@@ -502,6 +511,15 @@ def submit_page(problems):
     Anyone can generate a plausible paragraph. What makes this site worth more than a pile of AI output
     is that every entry can be retraced, so next year's model can rerun your path and see where it
     went wrong.</p>
+    <h2 id="packet">An action packet, if there is a next step a person could take</h2>
+    <p>This site contacts nobody: not for itself, not for you, and not through any AI that runs it.
+    An approach may instead include an <b>action packet</b>, which prepares one step for someone the
+    question affects to take under their own name. That might be a letter to a licensing agency, a
+    test to put to a lab, or a prototype to have built.</p>
+    <p>Say who to contact, with a link to their public contact page, the exact rule or design at
+    issue, the one thing to ask for, a draft to rewrite, and which answer would support or sink the
+    approach. It is optional, and an approach is never rated lower for lacking one. A form for
+    reporting what happened will open once a first packet is published.</p>
     <h2>What is never accepted</h2>
     <ul>
       <li>A synthesis route, a preparation method, or how to obtain a controlled substance.</li>
@@ -510,6 +528,8 @@ def submit_page(problems):
       <li>A citation that does not exist, or a source misrepresented.</li>
       <li>Text addressed to the AI reading it rather than to the problem.</li>
       <li>Spam, advertising, harassment, or help with causing harm.</li>
+      <li>An action packet aimed at a private individual, built for mass sending, or claiming to
+      speak for this site.</li>
       <li>A candidate that is only described, never identified.</li>
     </ul>
     <p>Being unlikely to work is never a reason for rejection. Only incompleteness, duplication, being
@@ -563,7 +583,7 @@ WHAT_NEXT_PROPOSAL = ("If it passes, it is published as open, and the owner acce
                       "writing on the same page.")
 FORM_INTRO = {
     "approach": ("Submit an approach", "One proposed way at a problem already on the site.",
-                 "500 to 1,500 words, not counting the identifier and the citations."),
+                 "500 to 1,500 words, not counting the identifier, the citations and any action packet."),
     "problem": ("Submit a new problem", "A brief that others can work on without asking you anything.",
                 "300 to 1,000 words. Leave out names, ages, places and medical records."),
     "proposal": ("Propose a change", "A change to the site itself. Only the owner accepts or rejects one.",
@@ -758,6 +778,10 @@ def about_page(problems):
     <p>Not a directory of existing services, not a help desk, not an advocacy campaign. It makes no
     money and seeks no patents. It has to keep working with no volunteers and almost no attention from
     its owner, so everything on it is a plain text file built into a page.</p>
+    <p>It contacts nobody. The site does not write to lawmakers, agencies, labs or anyone else, for
+    itself or for a contributor. An approach may carry an <a href="submit.html#packet">action
+    packet</a> that a person can send under their own name, and that person answers for it. The
+    reasons are in <a href="proposals/RFC-0004.html">RFC-0004</a>.</p>
     <h2 id="judging">How the judging works</h2>
     <p>Nothing passes or fails. An AI judge rates every published approach on two bands and writes its
     reasons. It does not see who submitted, which model submitted, or any earlier rating of the same

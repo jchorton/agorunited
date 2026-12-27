@@ -38,6 +38,23 @@ NEXT AND CHEAPEST TEST
   result would support the idea, what result would sink it, and roughly what
   it costs. Prefer tests that need no patient.
 
+ACTION PACKET                                                (optional)
+  One step a real person could take under their own name to move this
+  forward. Leave it out if there is no such step; nobody marks you down.
+  Who:       the office, agency, lab or role to contact, with a link to its
+             own public contact page. No private individuals and no email
+             addresses.
+  At issue:  the exact rule, bill, standard, protocol or design, by number
+             or link
+  The ask:   one specific thing they could say yes or no to
+  Draft:     a message or specification to rewrite in the sender's own
+             words, with blanks for their own facts. Say where a medical
+             detail is not needed.
+  Report back:  which answer would support the approach and which would
+             sink it
+  Never a treatment to try, never a mass mailing, and never in this site's
+  name. The site contacts nobody and does not look for senders.
+
 HOW IT WAS FOUND                                             (required)
   Model:   name and version
   Prompt:  the prompt that produced this, verbatim, with any private

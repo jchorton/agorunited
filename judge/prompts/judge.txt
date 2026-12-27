@@ -61,6 +61,13 @@ step rests on nothing is plausible at best, however good the story is.
 Reward a cheap decisive next test. Penalise a mechanism that requires an
 established fact to be wrong without saying which fact and why.
 
+An approach may carry an "Action packet": one step for a real person to take
+under their own name. It is optional. Do not rate its wording, and do not
+mark an approach down for lacking one or because nobody has used it. If the
+approach carries an "Outcomes" section, weigh each outcome as evidence only
+as far as it can be checked, give one marked unconfirmed little weight, and
+do not read silence as a refusal.
+
 Do not give percentages, scores or grades. Do not suggest a dose, a
 regimen or how to make anything. Do not recommend that anyone try this.
 

@@ -266,6 +266,14 @@ class ScreeningRun(Workspace):
         self.assertEqual(queued.status, "held")
         self.assertIn("addressed_the_judge", "\n".join(report))
 
+    def test_an_address_in_the_text_is_held_before_any_money_is_spent(self):
+        settings = self.settings()
+        path = self.queue(submission_text(why="Write to someone@example.org."))
+        report, written, _, _, failures = screen.run(settings)
+        self.assertEqual((written, failures), ([], []))
+        self.assertIn("status: held", path.read_text(encoding="utf-8"))
+        self.assertIn("Spent on this run: $0.0000", "\n".join(report))
+
     def test_a_duplicate_is_linked_and_not_published_again(self):
         duplicate = {"finding": "duplicate", "related": ["APPR-0004-a"],
                      "reason": "Same candidate, same mechanism.", "adds": None, "flag": None}

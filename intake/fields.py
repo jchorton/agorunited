@@ -65,6 +65,12 @@ APPROACH = [
     Field("test", "Next and cheapest test", "Next and cheapest test", "text", True, 6000,
           "The one experiment or enquiry that would most change your confidence: what it measures, "
           "what result would support the idea, what would sink it, and roughly what it costs."),
+    Field("packet", "Action packet", "Action packet", "text", False, 8000,
+          "One step a real person could take under their own name: who to contact, with a link to "
+          "their public contact page; the exact rule, bill, standard or design at issue; the one "
+          "thing to ask for; a draft to rewrite in the sender’s own words; and which answer would "
+          "support or sink the approach. No email addresses, private individuals, treatments to "
+          "try or mass mailings."),
 ] + PROVENANCE + CONTACT + [
     Field("attachments", "Attachments", "Attachments", "text", False, 3000,
           "Links only, one per line, each with a few words on what it contains. The form does not "

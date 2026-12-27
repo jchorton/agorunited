@@ -110,6 +110,10 @@ def proposals_waiting(settings):
 def _one(settings, problems, submission, screener, judge):
     """Screen, check and rate one submission. Returns (status, lines, paths)."""
     lines, paths = [], []
+    if content.holds_address(submission.body):
+        # It could never be written to the public repository, so stop before
+        # paying for a call. Raising later would end the whole run, every day.
+        return "held", ["held for the owner: the text holds what looks like an email address"], paths
     body = data.strip_identity(submission.body)
     flags = {"addressed_the_judge"} if data.addressed(submission.body) else set()
 
