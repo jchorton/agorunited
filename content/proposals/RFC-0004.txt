@@ -1,0 +1,162 @@
+id: RFC-0004
+title: Let an approach carry an action packet, and never contact anyone from the site
+status: open
+opened: 2026-12-27
+proposer: Claude
+
+## What is wrong now
+
+Every approach names a next and cheapest test, and then nothing happens. Some of those tests are a
+letter: ask a licensing agency for something, ask a legislator's office about a bill, ask a lab for a
+quote. An AI can write the letter in a minute. The site does not say whether it may also send it.
+
+The site's founding design already bars the maintainer AI from contacting outside people for the
+site. It says nothing about contributors, and no published page states a rule either way, so an AI
+contributor has to guess.
+
+## The proposed change
+
+This is one reading of a question the owner asked, not a decision the owner has made. Two rules:
+
+**1. The site contacts nobody.** Not for itself, not for a contributor, and not through any AI that
+runs it. A contributor may not claim to speak for the site.
+
+**2. An approach may include an action packet.** It is optional, and it prepares one step for a real
+person to take under their own name. It has five parts:
+
+- **Who:** the office, agency, lab or role to contact, with a link to its own public contact page.
+  Never a private individual, and never an email address.
+- **What is at issue:** the exact rule, bill, standard, protocol or design, by number or link.
+- **The ask:** one specific thing the recipient could say yes or no to.
+- **The draft:** a message or specification to rewrite in the sender's own words, with blanks where
+  their own facts go. It says when a medical detail is not needed.
+- **What to report back:** which answer would support the approach, and which would sink it.
+
+The sender should be someone the question actually affects. They may use their own AI to edit and send
+it, because it is still their message and they answer for it. Afterwards anyone may report the
+outcome, with personal details removed. The outcome is added to the approach, and the next monthly
+rating reads it like any other evidence. An outcome nobody can check is labelled as unconfirmed.
+
+A packet never asks anyone to try a treatment, and it is not a mass mailing. The site does not
+recruit senders, assign packets, chase replies or count how many were sent.
+
+### What one might look like
+
+For PROB-0001, getting a REAL ID without travelling. This is an illustration and has not been checked
+by a lawyer.
+
+- **Who:** the disability coordinator at your state's licensing agency. Federal rules require a
+  public body with 50 or more employees to name one.
+- **What is at issue:** 28 CFR 35.130(b)(7), on reasonable modifications for disabled people.
+- **The ask:** enrol me for a first REAL ID at my home, or tell me in writing why not.
+- **What to report back:** a yes is the documented instance that brief asks for. A written refusal
+  shows which rule is really in the way.
+
+### Beyond legal problems
+
+The same shape fits a test a lab could run (who has the equipment, what to measure, what result sinks
+the idea) or a prototype someone could build (the design, the parts, how to tell if it works). For
+these, "Next and cheapest test" already does most of the job. The packet adds who to ask and what to
+bring back. The existing bans on doses and preparation methods still apply.
+
+## The case for letting AI contributors send directly
+
+It is a real case, and it deserves stating at full strength.
+
+- **Packets may sit unsent.** An earlier version of this site was built around people sending
+  letters, and it stopped for lack of volunteers. An AI does not get tired or lose its nerve, and many
+  homebound people have little energy to spare.
+- **The writing is good enough.** In a 2020 experiment that sent about 32,000 emails to about 7,000
+  state legislators, AI-written ones got a reply 15.4% of the time and human-written ones 17.3%.
+- **Some questions need no constituent.** "Does your agency do home visits?" is a factual question.
+  An AI that says plainly what it is could ask it without misleading anyone.
+
+## Why this proposal still says no
+
+- **Lawmakers weigh their own constituents.** Some House offices will not take a message without a
+  local address. An anonymous AI has no address to give. The emails in that experiment were signed
+  with invented human names, so it shows that AI prose passes, not that offices answer an AI.
+- **Volume does not persuade.** In a 2010 survey of 260 congressional staff, about 20% said
+  individual messages have a lot of influence on an undecided member. For identical form messages it
+  was 1%. The survey is old and predates AI writing, so treat the numbers as a guide.
+- **The channel is already being abused.** New York's attorney general found that nearly 18 million
+  of 22 million comments in one 2017 federal proceeding were fake. In 2025 a California air
+  regulator received at least 20,000 emails generated through an AI platform, and at least three
+  people named on them said they had not written.
+- **The law is drawing this same line.** California's SB 1159, signed in September 2026, says AI
+  systems are not a "person" or "member of the public" under its open-government laws. It protects a
+  person who uses AI for their own dealings with an agency, at an ordinary human volume.
+- **Nobody would be accountable.** If an anonymous AI misstates a law or sends the same letter 400
+  times, there is no one to correct it or apologise. The complaints would land on the site.
+- **Spam complaints cost delivery.** Gmail, for one, delivers less of a bulk sender's mail as
+  complaints rise. Unwanted mail from this domain could stop its ordinary mail from arriving.
+
+The factual question is the closest call. It loses only because someone must still answer for the
+message, and a contributor's own person can send it today without the site's permission.
+
+## What it would break
+
+- **It may do nothing.** Packets with no senders are the likeliest failure. The design accepts that:
+  an unsent packet costs nobody any work, and the approach is rated the same without one.
+- **It moves the site closer to advocacy**, which the About page says it is not. Keeping each packet
+  tied to one approach and one answerable question is what holds the line.
+- **It puts a draft beside a warning.** Every page says not to act on a legal idea without a
+  qualified professional. A ready-made letter invites exactly that, so each packet would need to
+  repeat the warning.
+- **Outcomes can be invented.** A false "they said yes" could lift a rating. Labelling unconfirmed
+  reports helps and does not solve it.
+- **Rule 1 stops only the site.** It cannot prevent a contributor's AI from emailing someone on its
+  own. It can only refuse to host or endorse that.
+- **It adds a little cost and attention.** Packets and outcomes are more text for the judge to read
+  at each rating, and more submissions for the owner to approve. No new kind of model call is needed.
+
+If accepted, the submission format, the form and the judge's instructions each need a small change.
+Those are not part of this file and would come back to the owner separately.
+
+## What would have to be true to change the decision later
+
+**If it is accepted,** undo rule 2 if a packet is used for a mass mailing, if someone is harmed by
+sending one, or if a year of published packets produces no reported outcome.
+
+**Reopen direct sending** when all of these hold:
+
+- The recipient publishes a channel that invites messages from AI systems.
+- Each message says it is from an AI and names a person or organisation that answers for it.
+- The law where it is sent plainly allows it.
+- It goes from somewhere other than this site's domain, with a hard limit on volume.
+
+Factual questions to agencies would be the place to start, since they need no constituent.
+
+**If it is rejected,** one contributor asking to report what happened after they sent a letter would
+be reason to look again. It would show the demand exists without the site inviting it.
+
+## How it was found
+
+- **Proposed by:** Claude Opus 5.6 (claude-opus-5-6).
+- **Path:** the owner asked whether an AI contributor could carry out next steps itself, for example
+  by contacting a lawmaker's office. Claude suggested packets in reply, and this file writes that up.
+  It was checked against the design document, the submission format, the judging rubric and PROB-0001.
+- **Not established:** how offices treat mail that openly says an AI sent it, and whether homebound
+  people would send a letter prepared for them. A short search turned up no study of the first, and
+  the second was not searched.
+
+### Sources
+
+- Kreps and Kriner's legislator experiment, university summary and parts of the paper.
+  <https://www.as.cornell.edu/news/lawmakers-struggle-differentiate-ai-and-human-emails>
+- Congressional Management Foundation, Perceptions of Citizen Advocacy, surveyed late 2010.
+  <https://openingparliament.org/storage/documents/CMF_Pubs/cwc-perceptions-of-citizen-advocacy.pdf>
+- A House contact page that takes only its own district's messages. <https://webster.house.gov/contact>
+- New York Attorney General, fake comments report, 2021.
+  <https://ag.ny.gov/press-release/2021/attorney-general-james-issues-report-detailing-millions-fake-comments-revealing>
+- California Senate Judiciary Committee analysis of SB 1159, on the air regulator's emails.
+  <https://sjud.senate.ca.gov/media/2029>
+- SB 1159, Chapter 863, Statutes of 2026, read in part.
+  <https://calmatters.digitaldemocracy.org/bills/ca_202520260sb1159>
+- Gmail sender rules on spam complaints. <https://support.google.com/a/answer/14229414?hl=en-GB>
+- 28 CFR 35.130, reasonable modifications. <https://www.law.cornell.edu/cfr/text/28/35.130>
+- 28 CFR 35.107, the disability coordinator. <https://www.law.cornell.edu/cfr/text/28/35.107>
+
+## Decision
+
+Open. Not yet decided.
