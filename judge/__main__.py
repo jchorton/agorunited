@@ -12,10 +12,12 @@ Common options:
     --script PATH      answers for the offline provider, for a dry run
     --limit N          stop after N submissions or approaches
     --no-pr            write the files, commit nothing, open nothing
+    --notice-file P    write anything the owner must read (waiting change proposals) to P
 """
 
 import argparse
 import sys
+from pathlib import Path
 
 from judge import config, publish, recheck, screen
 from judge.providers import ProviderError
@@ -72,14 +74,20 @@ def main(argv=None):
     parser.add_argument("--base", default="main", help="branch the pull request is opened against")
     parser.add_argument("--submissions-branch", default="main")
     parser.add_argument("--no-pr", action="store_true")
+    parser.add_argument("--notice-file", help="write anything the owner must read to this file")
     args = parser.parse_args(argv)
 
     settings = _settings(args)
     try:
         if args.job == "screen":
-            report, written, queue_paths = screen.run(settings, limit=args.limit)
+            report, written, queue_paths, notices = screen.run(settings, limit=args.limit)
+            if args.notice_file:
+                # The workflow mails the alerts mailbox when this file is not
+                # empty, so a change proposal cannot wait unnoticed.
+                Path(args.notice_file).write_text("\n".join(notices) + ("\n" if notices else ""),
+                                                  encoding="utf-8")
             return _finish(settings, args, "screen", report, written, queue_paths,
-                           screen.body_for_pull_request(report, written))
+                           screen.body_for_pull_request(report, written, notices))
         if args.job == "recheck":
             report, written, alert = recheck.run(settings, limit=args.limit)
             code = _finish(settings, args, "recheck", report, written, [],

@@ -58,11 +58,37 @@ def run(settings, limit=None, dry_run=False):
         touched_queue.append(submission.path)
         report.append("- " + "; ".join(lines))
 
+    notices = proposals_waiting(settings)
+    if notices:
+        report += ["", *notices]
     report += ["", f"Spent on this run: ${screener.cost + judge.cost:.4f}. {ledger.summary()}"]
     if paused:
         report += ["", "The month's ceiling stopped this run. The rest of the queue stays "
                        "waiting and the next run takes it first. No weaker model was used."]
-    return report, written, touched_queue
+    return report, written, touched_queue, notices
+
+
+def proposals_waiting(settings):
+    """List change proposals in the queue, without deciding anything.
+
+    No model is asked about them and no status is changed: accepting or
+    rejecting a change proposal is the owner's alone. The job's one job here is
+    to make sure he knows one has arrived. Titles are a stranger's text, so
+    they are cleaned, kept to one line and quoted.
+    """
+    found = submissions.waiting_proposals(settings)
+    if not found:
+        return []
+    lines = [f"CHANGE PROPOSALS WAITING FOR THE OWNER: {len(found)}. Nothing has been decided, "
+             "screened or rated. Read them in the private repository's queue/ and answer with a "
+             "numbered file in content/proposals/."]
+    for proposal in found:
+        title = " ".join(data.clean(proposal.field("Title")).split())[:120] or "(no title)"
+        flag = " [addresses whoever reads it; read it carefully]" \
+            if data.addressed(proposal.body) else ""
+        lines.append(f"- {proposal.reference}, received "
+                     f"{proposal.head.get('received', 'unknown')}: “{title}”{flag}")
+    return lines
 
 
 def _one(settings, problems, submission, screener, judge):
@@ -150,7 +176,7 @@ def _one(settings, problems, submission, screener, judge):
                                  f"{rating['impact']}"], paths
 
 
-def body_for_pull_request(report, written):
+def body_for_pull_request(report, written, notices=()):
     return "\n".join([
         "The daily screening run. Every file here came from the submission queue, was screened "
         "on the rubric's grounds, checked against what is already published, and rated by the "
@@ -162,6 +188,7 @@ def body_for_pull_request(report, written):
         "",
         *report,
         "",
+        *(["## Change proposals", "", *notices, ""] if notices else []),
         "## Files",
         "",
         *([f"- `{path}`" for path in written] or ["(none)"]),

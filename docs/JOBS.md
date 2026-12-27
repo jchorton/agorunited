@@ -85,6 +85,14 @@ Daily, for each submission waiting, at most three calls:
 3. **The first rating**, by the judge's instructions, given the brief and the
    approach and nothing else.
 
+**Change proposals are not screened and not rated.** A proposal that arrives
+through the form is listed in the daily report, with its reference and its
+title, and left waiting. Accepting or rejecting one is the owner's alone. With
+`--notice-file` the run writes that list to a file, and the daily workflow mails
+the alerts mailbox when it is not empty, so a proposal cannot sit in the queue
+with nobody told. The owner answers it with a numbered file in
+`content/proposals/`.
+
 Monthly: every open approach again, from the top of the ranking down, blind to
 its own earlier ratings, with a short second call asking why the bands moved
 where they did move. Ratings are appended; nothing is ever overwritten.
