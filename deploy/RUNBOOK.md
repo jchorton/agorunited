@@ -5,9 +5,11 @@ tested on another machine. The steps were corrected after a read-only survey of 
 2026-12-27. Steps 1 to 6 change nothing a visitor can see, apart from the minute or two of the reboot
 in step 1. Step 7 replaces the live site.
 
-None of this touches DNS, the domain, name servers or mail. The domain's DNS records are hosted by
-DigitalOcean, apart from the server: **never delete the domain from DigitalOcean's Networking page or
-close that account**, or email stops.
+None of this touches DNS, the domain, name servers or mail. The domain is registered at
+Namecheap, but its name servers there are set to DigitalOcean's, so the live DNS records, mail included,
+are the ones on DigitalOcean's **Networking** page. **Never delete the domain there.** Nothing in this
+runbook could break email, but that would, and so would closing the DigitalOcean account, changing the
+name servers at Namecheap or letting the domain expire. Deleting the droplet does not.
 
 You need: the usual login on the server, about an hour, and the owner's GitHub account for steps 4 and 5.
 Root cannot log in directly, so log in as yourself and run `sudo -i`. Every command below is run as root.
@@ -178,14 +180,14 @@ Leave the second `server` block, for port 80, alone. It sends visitors from http
 
 If `nginx -t` reports an error, nothing has changed for visitors yet. Put the saved file back.
 
-Check the old addresses and the https-only header:
+Check the pages and the https-only header:
 
-    for p in / /about/ /assist/ /about.html; do
-      curl -sS -o /dev/null -w "$p %{http_code} %{redirect_url}\n" https://agorunited.org$p
+    for p in / /about.html; do
+      curl -sS -o /dev/null -w "$p %{http_code}\n" https://agorunited.org$p
     done
     curl -sSI https://agorunited.org/ | grep -i strict-transport
 
-Expect `200` for `/` and `/about.html`, and `302` for the two old pages.
+Expect `200` twice, then the header.
 
 Send one test submission of each of the three kinds through the site, one of them with an email address. Check that:
 
@@ -209,9 +211,8 @@ site's folder, and the `user` line in `/etc/nginx/nginx.conf`.
 - **https only (HSTS): kept.** The old site sent `Strict-Transport-Security` for one year, and the new one
   sends the same. Browsers that saw it insist on https for up to a year whatever we do, so dropping it
   gains nothing. It means https must keep working, and Certbot renews the certificate by itself.
-- **Old links:** `/about/` goes to `/about.html`, and `/assist/`, whose tool is gone, goes to the front
-  page. Both are temporary redirects (302) so that the undo works. Once the old site is retired for good,
-  change them to 301. The old site's other addresses answer 404.
+- **Old links: dropped.** `/about/`, `/assist/` and the old site's other addresses answer 404. The owner does
+  not want them kept.
 
 ## Afterwards
 
