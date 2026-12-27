@@ -19,7 +19,7 @@ off the server and reach it through no credential of its. There is no database, 
     judge/prompts/        what the screen and the judge are told, as plain text, not in the code
     judge.toml            provider, model, prices and the monthly spending ceiling
     docs/JOBS.md          how the jobs run, how to change model, and what a submission costs
-    deploy/               server settings, the backup, and INSTALL.md, which says how to install them
+    deploy/               server settings, the backup, and install.sh, which installs them (see INSTALL.md)
     tests/                run with python3 -m unittest discover tests
     build.py             reads content/, writes site/
     site/                 build output, not committed
