@@ -1,54 +1,41 @@
 id: PROB-0004
-title: Liquefy the keratin inside a closed dermal cyst
+title: Liquefy the keratin inside a closed dermal cyst (retired)
 field: Medicine
-status: open
-parent: PROB-0003
+status: merged
+merged_into: PROB-0003
 opened: 2026-12-25
+closed: 2026-12-27
 sample: no
 
-## Goal
+## This number is retired
 
-Turn the compact keratin inside a closed pilar cyst into something that can leave the cavity, without
-incising the skin.
+PROB-0004 asked for the compact keratin inside a closed pilar cyst to be turned into something that
+could leave the cavity. On 2026-12-27 it was merged into PROB-0003, "Clear a pilar cyst without
+cutting, so that it does not refill", where the same question is part 2 of that brief. The link to it
+is at the top of this page.
 
-## Conditions for success
+This page is kept because nothing published here is deleted, and because the one approach submitted
+against this number was rated against this brief. The number is not reused.
 
-Same required, acceptable and "not yet, but soon" conditions as PROB-0003, plus:
+## Why it was merged
 
-**Required**
+The two briefs were one brief on 2026-12-25. They were split because an approach that softened the
+cyst's contents was being marked down for not curing the cyst, which was the wrong objection and
+would have sent contributors off to solve the wrong thing.
 
-- The agent or method must act on keratin inside an intact cavity, not on the skin surface above it.
-- It must not damage the surrounding dermis if it escapes the cavity.
+The split fixed that and created a different problem: two numbered entries, two pages and two places
+in the ranking for one ordinary cyst, which reads to anyone arriving cold as two problems. The owner
+decided that one brief with named parts does the same work: the lining is the condition for success,
+dealing with the contents is a step inside it, and an approach to that step is rated on what it
+claims and bounded in impact rather than marked down.
 
-**Out**
+## Where its work went
 
-- Approaches that depend on first opening the cyst surgically.
-
-**Explicitly not required**
-
-- **Curing the cyst.** This brief does not ask for that and an approach is not marked down for
-  failing it. That is PROB-0003's job. An approach here is judged on whether it liquefies the
-  contents.
-
-## Already tried
-
-- **Keratolytics applied to the skin surface** — urea, salicylic acid, lactic acid — act on the
-  stratum corneum. A pilar cyst sits in the dermis inside an intact epithelial wall, and nothing
-  applied to the skin above it reaches the contents.
-- Nothing else. No agent has been tried on trichilemmal keratin at all, as far as anyone submitting
-  here has found.
-
-## What counts as progress
-
-1. Evidence that any agent measurably breaks down **trichilemmal** keratin — not nail, not stratum
-   corneum — in a dish.
-2. A route by which an agent reaches the cyst cavity without an incision.
-3. Any account of what calcification does to it, since calcification is common in these cysts and
-   calcium salts will not respond to the chemistry that works on keratin.
-
-## What would not count
-
-- Softening keratin that is not trichilemmal, with no argument that the result carries over.
+- The brief's goal, conditions and progress items are in PROB-0003, under the parts and conditions
+  for success.
+- The approach submitted here, APPR-0004-a, is on PROB-0003's page. It keeps its identifier and its
+  whole rating history, including the two ratings made before this merge. Its text has not been
+  rewritten, so it still answers this brief as it stood.
 
 ## Sources
 

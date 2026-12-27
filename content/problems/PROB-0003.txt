@@ -1,18 +1,38 @@
 id: PROB-0003
-title: Disable a pilar cyst's lining without cutting
+title: Clear a pilar cyst without cutting, so that it does not refill
 field: Medicine
 status: open
-dependencies: PROB-0004
 opened: 2026-12-25
+merged_from: PROB-0004
 sample: no
 
 ## Goal
 
-Stop a pilar (trichilemmal) cyst's epithelial lining from producing keratin, or remove the lining,
-without excising or incising it.
+Make a pilar (trichilemmal) cyst go away and stay away, without excising or incising it and without
+the person travelling anywhere.
 
-This is the problem surgery exists to solve. Excision removes the sac with its wall intact precisely
-because anything less leaves the lining behind, and the lining rebuilds the cyst.
+The cyst has two parts: a sac of compact keratin, and the epithelial lining that produced it. Emptying
+the sac is what the body does when a cyst is drained, and the lining rebuilds the contents, so the
+test of a solution is the lining. Excision exists for exactly this reason: it takes the sac out with
+its wall intact, because anything less leaves the lining behind.
+
+## The parts of this problem
+
+This brief used to be two, and the second one is now a step inside it. An approach may answer one part
+rather than all of it. Say which part it answers, and it is rated on that.
+
+1. **The lining.** Stop the epithelial lining producing keratin, or remove it. This is the condition
+   for success: nothing short of it ends the problem.
+2. **The contents.** Soften, liquefy or otherwise deal with the keratin already in the cavity so that
+   it can leave or be tolerated. A step inside part 1 rather than an answer on its own: on its own it
+   is drainage by another name, and the lining refills the cavity.
+3. **Confirming it worked**, without cutting, so that a quiet cyst is not mistaken for a gone one.
+
+**An approach to part 2 or part 3 is not marked down for failing to cure the cyst.** It is rated on
+what it claims to do. Its impact is bounded instead: only an answer to part 1 ends the problem, so a
+good answer to part 2 is a modest gain until part 1 is answered too. Say plainly which part you are
+answering, because an approach judged against the wrong part gets the wrong objection and sends the
+next contributor off to solve something that was never in the way.
 
 ## Conditions for success
 
@@ -23,9 +43,14 @@ that anything here is disqualifying.
 
 - No excision and no incision.
 - No travel to a clinic, hospital or surgery. Everything happens where the person is.
-- No increase in the risk of infection, scarring, or rupture into the surrounding dermis.
+- No increase in the risk of infection, scarring, or rupture into the surrounding dermis. An agent
+  placed in the cavity must not damage the surrounding dermis if it escapes.
 - The scalp is the usual site, so the hair survives it.
-- The effect on the lining is durable. A cyst that returns in a year is not a solution.
+- The effect on the lining is durable. A cyst that returns in a year is not a solution. This condition
+  is what part 1 above is about, and an approach to part 2 or 3 is measured against its own part, not
+  against this one.
+- Anything acting on the contents must act on them inside an intact cavity, not on the skin surface
+  above them.
 
 **Acceptable**
 
@@ -45,35 +70,57 @@ that anything here is disqualifying.
 **Out**
 
 - Anything needing a hospital, general anaesthesia, or an operating theatre.
-- Anything that only empties the cyst. That is PROB-0004, and on its own it is known to fail.
+- Anything that depends on first opening the cyst surgically.
 
 ## Already tried
 
 The only treatment in the literature is surgical, and references list no medical alternative at all.
 
 - **Drainage or expression** empties a cyst and leaves the lining, which regenerates the contents.
-  Recurrence is the rule. This is the whole reason this brief exists.
+  Recurrence is the rule. This is the whole reason this brief exists, and it is why part 2 on its own
+  is not an answer.
 - **Intralesional triamcinolone** is used on inflamed epidermoid cysts to settle inflammation. It is
   given as an injection, which this brief allows, so what rules it out is that it treats the
   inflammation and not the lining.
 - **Surgical destruction of the lining** by curettage or cautery after incision works, and is out by
   the required conditions.
+- **Keratolytics applied to the skin surface** — urea, salicylic acid, lactic acid — act on the
+  stratum corneum. A pilar cyst sits in the dermis inside an intact epithelial wall, and nothing
+  applied to the skin above it reaches the contents.
+- Nothing has been tried on trichilemmal keratin itself, as far as anyone submitting here has found.
 
 ## What counts as progress
 
 1. Any agent or method shown to kill or inactivate cyst-lining epithelium selectively, in a dish or
    in excised tissue.
 2. Evidence about how much of the lining has to go before the cyst stops refilling. Nobody appears to
-   know, and the answer sets the bar for everything else.
+   know, and the answer sets the bar for everything else here.
 3. A way to confirm, without cutting, that the lining is gone.
+4. Evidence that any agent measurably breaks down **trichilemmal** keratin — not nail, not stratum
+   corneum — in a dish.
+5. A route by which an agent reaches the cyst cavity without an incision.
+6. Any account of what calcification does to the contents, since calcification is common in these
+   cysts and calcium salts will not respond to the chemistry that works on keratin.
 
 ## What would not count
 
-- **Emptying the cyst.** See PROB-0004.
 - **Settling inflammation.** Useful, and not the goal.
 - **Anything that kills the lining by killing the surrounding dermis too.** Selectivity is the
   problem, not potency.
+- **Softening keratin that is not trichilemmal**, with no argument that the result carries over.
+- **Emptying the cyst and stopping there**, presented as a cure rather than as part 2.
 
 ## Sources
 
 - Trichilemmal cyst. *Medscape Reference*, article 1058907. <https://emedicine.medscape.com/article/1058907-overview>
+
+## History of this brief
+
+- 2026-12-25: written as one brief, then split into PROB-0003 (the lining) and PROB-0004 (the
+  contents), because an approach answering only the contents was being marked down for not curing the
+  cyst.
+- 2026-12-27: merged back into this one brief at the owner's decision, because two numbered entries
+  for one cyst read as two problems. The lining is the condition for success and the contents are
+  part 2 above, which keeps what the split was for. PROB-0004 is retired and its page says so; the
+  number is not reused. Ratings made before this date were made against the briefs as they stood
+  then, and each rating on this page says which.

@@ -1,0 +1,90 @@
+id: RFC-0005
+title: Prefer named parts inside one brief to splitting a problem in two, and retire a merged number
+status: accepted
+opened: 2026-12-27
+decided: 2026-12-27
+decided_by: the owner
+proposer: the owner, with Claude
+
+## What is wrong now
+
+One ordinary skin cyst had two numbered briefs. PROB-0003 asked for the cyst's lining to be disabled
+without cutting; PROB-0004 asked for the keratin inside it to be liquefied. They were split apart on
+2026-12-25 for a good reason: an approach that only dealt with the contents was being marked down for
+not curing the cyst, which was the wrong objection and would have sent the next contributor off to
+solve something that was never in the way.
+
+The split worked and cost something nobody saw until the site was live. Two entries, two pages and
+two rows in the ranking for one difficulty read, to anyone arriving cold, as two difficulties. The
+owner said plainly that it was confusing, and the reader arriving cold is the reader this site is
+written for.
+
+Nothing in the rules said which shape to prefer, so the next brief in the same position would have
+been split too.
+
+## The proposed change
+
+**A brief may name its parts.** Where a problem has steps that can be worked on separately, the brief
+numbers them and says which one is the condition for success. An approach to another part is rated on
+what that part asks, not marked down for failing to end the problem, and its impact is bounded,
+because only the condition for success ends it.
+
+**Prefer parts to a split.** Write two briefs only where each part is worth solving on its own. The
+parent-and-dependency line stays in the submission format for that case; it is no longer the first
+thing to reach for.
+
+**A merged number is retired, not deleted.** Its page stays and says why it was retired and where its
+work went. It leaves the ranking, the "needs ideas" list and the submission forms, and it takes no
+new approaches. The number is never reused.
+
+**Approaches keep their identifiers and their whole rating history.** An approach moves to the page of
+the brief its problem was merged into, carrying every rating it has. A note above the ratings says
+which brief each one was measured against. No rating is ever rewritten or re-rated by hand to match a
+later decision: the next monthly recheck is the first rating made against the new brief.
+
+The first application of this is the cyst itself. PROB-0003 is now one brief with three parts — the
+lining, the contents, and confirming it worked — and PROB-0004 is retired.
+
+## What it would break
+
+A brief with parts is longer and harder to write than a narrow one, and a contributor who does not
+say which part they are answering invites the judge to guess. The brief now has to carry the sentence
+that stops a partial approach being marked down; before, the parent line did that silently.
+
+It adds one field to the problem form and one status to the build. A retired brief's page is a page
+nobody will read often and that still has to keep working.
+
+The judge's instructions are unchanged, which is the point of doing it this way: the rule lives in the
+brief, where the rubric already says such rules belong, so no rating already on the site was made
+under different instructions.
+
+The cost on the live site is one retired page and a note on one approach. Nothing published was
+deleted and no rating was altered. Running cost: nothing.
+
+## What would have to be true to change the decision later
+
+Split a brief again if an approach to one part turns out to be worth ranking on its own — if, say,
+someone answers the contents part of the cyst and the answer proves useful for other closed cavities
+with no lining in sight. Then the part has its own readers and deserves its own number, and the split
+costs one page again.
+
+Reverse the preference entirely if briefs with parts turn out to be routinely misread: if judges keep
+rating approaches against the wrong part, or contributors keep failing to name one, the machinery is
+not paying for itself and two narrow briefs are clearer than one broad one.
+
+## How it was found
+
+- **Proposed by:** the owner, who found two entries for one cyst confusing, with Claude writing it up.
+- **Path:** the 2026-12-25 split is in the worked example, with the rating it moved. The merge is
+  this proposal. What decided the shape was that the sentence the parent line carried — a part's
+  impact is bounded by what ends the problem — can be written in the brief itself, so the judge's
+  instructions did not have to change and no existing rating became incomparable.
+
+## Decision
+
+**Accepted, 2026-12-27, by the owner.**
+
+Accepted as written. The lining is the condition for success and dealing with the contents is a step
+inside it, which is the shape the owner asked for. The retired number keeps its page so that nothing
+published disappears, and the ratings already on APPR-0004-a stay exactly as they were made, with a
+note saying which brief each was measured against.

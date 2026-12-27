@@ -5,10 +5,18 @@ FIELD
   Medicine, law and paperwork, software, devices, services, or another
   one-word field.
 
+PARTS                                                        (if it applies)
+  If the problem has steps that can be worked on separately, number them
+  here rather than writing a second brief. Say which part is the condition
+  for success, and say that an approach to another part is rated on what
+  it claims rather than marked down for not finishing the job. Two briefs
+  for one difficulty read to a newcomer as two difficulties.
+
 PARENT / DEPENDENCY                                          (if it applies)
-  Parent: the problem an answer here only becomes useful once that one is
-  answered. Dependencies: problems that must be answered for this one to be
-  solved. One line, and that is the whole of the machinery.
+  Only where each part is worth solving on its own. Parent: the problem an
+  answer here only becomes useful once that one is answered. Dependencies:
+  problems that must be answered for this one to be solved. One line, and
+  that is the whole of the machinery.
 
 GOAL
   One or two sentences. What would have to become true.

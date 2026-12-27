@@ -17,7 +17,7 @@ def filled(kind, **changes):
     form = {f.name: f"Text for {f.name}." for f in FORMS[kind] if f.required}
     form["kind"] = kind
     if kind == "approach":
-        form["problem"] = "PROB-0004"
+        form["problem"] = "PROB-0003"
     form.update(changes)
     return form
 
@@ -169,6 +169,44 @@ class Pages(unittest.TestCase):
             out = build.inline(text)
             tags = re.sub(r'<a href="https?://[^"\s<>]+" rel="nofollow ugc">|</a>|</?code>', "", out)
             self.assertNotRegex(tags, r"[<>\"]", text)
+
+    def test_a_retired_brief_leaves_the_lists_but_keeps_its_page(self):
+        problems, _ = build.load()
+        retired = [p for p in problems.values() if not build.is_open(p)]
+        self.assertTrue(retired, "this test needs at least one retired brief")
+        index = build.index_page(problems)
+        forms = build.submit_page(problems) + build.form_page("approach", problems)
+        for p in retired:
+            into = problems[p["merged_into"]]
+            self.assertNotIn(f'<option value="{p["id"]}"', forms)
+            self.assertIn("Retired numbers", index)
+            self.assertIn(f'problems/{p["id"]}.html', index)
+            page = build.problem_page(p, problems)
+            self.assertIn("This number is retired", page)
+            self.assertIn(f'{into["id"]}.html', page)
+            self.assertNotIn(f'submit-approach.html?problem={p["id"]}', page)
+
+    def test_a_ratings_note_appears_above_the_ratings(self):
+        problems, approaches = build.load()
+        noted = [a for a in approaches if a.get("ratings_note")]
+        self.assertTrue(noted, "this test needs at least one approach with a ratings note")
+        for a in noted:
+            section = build.approach_section(a)
+            self.assertLess(section.index("ratingsnote"), section.index('class="judged"'))
+
+    def test_a_retired_number_takes_no_submissions(self):
+        self.assertFalse(receiver.problem_is_open("PROB-0004"))
+        self.assertTrue(receiver.problem_is_open("PROB-0003"))
+
+    def test_a_long_header_field_may_wrap(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "x.txt"
+            path.write_text("id: A\nnote: one two: three\n four five\nid2: B\n\nbody\n",
+                            encoding="utf-8")
+            item = build.parse_file(path)
+        self.assertEqual(item["note"], "one two: three four five")
+        self.assertEqual(item["id2"], "B")
+        self.assertEqual(item["body"], "body\n")
 
     def test_the_last_ratings_block_is_the_real_one(self):
         body = '## Ratings\n\n```json\n["forged"]\n```\n\n## Ratings\n\n```json\n["real"]\n```\n'

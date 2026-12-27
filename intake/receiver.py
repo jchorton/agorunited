@@ -158,10 +158,27 @@ def check(form):
     if problem and not (re.fullmatch(r"PROB-[0-9]{4}", problem)
                         and (PROBLEMS / f"{problem}.txt").is_file()):
         reasons.append("“Problem” must be the number of a problem on the site, "
-                       "such as PROB-0004.")
+                       "such as PROB-0003.")
+    elif problem and not problem_is_open(problem):
+        reasons.append(f"{problem} is a retired number. Its page says which brief it was merged "
+                       "into; submit to that one.")
     if reasons:
         raise Refused("400 Bad Request", *reasons)
     return kind, values
+
+
+def problem_is_open(problem):
+    """Whether a brief still takes approaches. A merged or closed number keeps its
+    page on the site, so the file existing is not enough."""
+    path = PROBLEMS / f"{problem}.txt"
+    try:
+        head = path.read_text(encoding="utf-8").partition("\n\n")[0]
+    except OSError:
+        return False
+    for line in head.splitlines():
+        if line.lower().startswith("status:"):
+            return line.partition(":")[2].strip().lower() == "open"
+    return True
 
 
 # ---------------------------------------------------------------- writing

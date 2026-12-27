@@ -129,6 +129,11 @@ html{scroll-padding-top:80px}
 .side .cta{margin-top:6px}
 .rel{background:rgba(255,255,255,.1);border-left:3px solid var(--accent);padding:10px 14px;max-width:70ch}
 .rel a{color:var(--jadeLight)}
+.rel.retired{border-left-color:var(--muted)}
+.plainlist{font-size:15.5px;max-width:70ch}
+.plainlist li{margin-bottom:.3em}
+.ratingsnote{background:var(--sage);border-left:3px solid var(--rule);padding:10px 14px;
+  font-size:15px;color:var(--muted);max-width:75ch;margin:0 0 14px}
 .sampleflag{display:inline-block;background:var(--mark);color:var(--onMark);font-size:14px;
   padding:6px 10px;border-radius:4px;margin:0 0 1em}
 .copyrow{margin:0 0 .6em}
