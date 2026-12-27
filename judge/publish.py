@@ -34,7 +34,11 @@ def changed(repo: Path, *paths) -> bool:
 
 def commit(repo: Path, message: str, paths, push_to=None) -> bool:
     """Commit the given paths. Returns whether there was anything to commit."""
-    paths = [str(p) for p in paths]
+    # A directory that does not exist yet is not an error: a new install has no
+    # queue/ or decisions/ until the droplet or the first decision makes one.
+    paths = [str(p) for p in paths if Path(p).exists()]
+    if not paths:
+        return False
     git(repo, "add", "--", *paths)
     if not git(repo, "diff", "--cached", "--name-only", "--", *paths):
         return False

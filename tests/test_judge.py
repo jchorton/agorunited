@@ -264,6 +264,23 @@ class ScreeningRun(Workspace):
         self.assertIn("addresses whoever reads it",
                       "\n".join(screen.proposals_waiting(settings)))
 
+    def test_a_fresh_install_with_no_queue_yet_succeeds(self):
+        """An empty directory is not in git, so a private repository the droplet
+        has never pushed to has no queue/. The first run must still succeed:
+        that run is a new maintainer's proof that the plumbing works."""
+        settings = self.settings()
+        shutil.rmtree(self.work / "queue")
+        report, written, queue_paths, notices = screen.run(settings)
+        self.assertEqual(written, [])
+        self.assertEqual(notices, [])
+        self.assertIn("0 waiting", "\n".join(report))
+
+    def test_a_work_path_that_does_not_exist_is_still_an_error(self):
+        settings = self.settings()
+        settings.work = self.work / "nowhere"
+        with self.assertRaises(SystemExit):
+            screen.run(settings)
+
     def test_the_site_still_builds_after_a_submission_is_published(self):
         (report, written, _), settings = self.run_screen([PASS, NEW, GOOD_RATING])
         build.CONTENT = self.content

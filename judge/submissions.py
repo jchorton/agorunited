@@ -100,11 +100,17 @@ SCREENED = ("approach", "problem")
 def waiting(settings, kinds=SCREENED):
     """Every submission of these kinds still waiting, oldest first."""
     folder = settings.queue
-    if not folder.is_dir():
+    if not settings.work.is_dir():
         raise SystemExit(
-            f"No queue at {folder}. Point --work at a checkout of the private "
-            "submissions repository (see docs/JOBS.md)."
+            f"No private repository at {settings.work}. Point --work at a checkout of it "
+            "(see docs/JOBS.md)."
         )
+    if not folder.is_dir():
+        # An empty directory is not in git, so a private repository the droplet
+        # has not yet pushed to has no queue/ at all. That is not an error: the
+        # first run of a new install must be able to succeed and report that
+        # there is nothing waiting.
+        return []
     found = []
     for path in sorted(folder.glob("SUB-*.txt")):
         try:
