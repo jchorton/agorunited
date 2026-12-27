@@ -65,6 +65,7 @@ jobs:
           python3 -m judge screen \
             --work ../submissions \
             --notice-file "$RUNNER_TEMP/notices.txt" \
+            --pr-file "$RUNNER_TEMP/pull-request.txt" \
             ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }} \
             ${{ inputs.dry_run && '--provider offline --no-pr' || '' }}
       - name: Tell the owner that a change proposal is waiting
@@ -95,6 +96,37 @@ jobs:
           message.set_content(
               text + "\n\nNothing was decided. Accepting or rejecting a change proposal is "
               "yours alone.\n\nThe run: " + os.environ["RUN_URL"] + "\n\nSent by a program.\n")
+          with smtplib.SMTP_SSL(os.environ["SMTP_HOST"], 465, timeout=30) as server:
+              server.login(address, os.environ["ALERTS_PASSWORD"])
+              server.send_message(message)
+      - name: Tell the owner that a pull request is waiting
+        # Also after a failure: a run can open its pull request and still fail,
+        # and GitHub does not notify the owner of one opened with their own token.
+        if: ${{ !cancelled() }}
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          ALERTS_ADDRESS: ${{ secrets.ALERTS_ADDRESS }}
+          ALERTS_PASSWORD: ${{ secrets.ALERTS_PASSWORD }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: python
+        run: |
+          import os, pathlib, smtplib
+          from email.message import EmailMessage
+          opened = pathlib.Path(os.environ["RUNNER_TEMP"], "pull-request.txt")
+          text = opened.read_text(encoding="utf-8").strip() if opened.is_file() else ""
+          if not text:
+              raise SystemExit(0)   # no pull request was opened, so no message
+          address = os.environ.get("ALERTS_ADDRESS", "")
+          if not (os.environ.get("SMTP_HOST") and address):
+              print("A pull request is waiting:\n" + text
+                    + "\n\nNo mailbox is configured, so this was not sent.")
+              raise SystemExit(0)
+          message = EmailMessage()
+          message["From"] = message["To"] = address
+          message["Subject"] = "AgorUnited: the daily screening opened a pull request"
+          message.set_content(
+              text + "\n\nNothing is published until you merge it.\n\nThe run: "
+              + os.environ["RUN_URL"] + "\n\nSent by a program.\n")
           with smtplib.SMTP_SSL(os.environ["SMTP_HOST"], 465, timeout=30) as server:
               server.login(address, os.environ["ALERTS_PASSWORD"])
               server.send_message(message)

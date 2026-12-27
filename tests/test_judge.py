@@ -1,3 +1,6 @@
+import argparse
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -5,10 +8,12 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import build
 from intake import receiver
 from intake.fields import FORMS
+from judge import __main__ as cli
 from judge import check, config, publish, content, data, estimate, recheck, screen, submissions, uniqueness
 from judge.spend import Caller, Ledger, Paused
 from judge.providers import ProviderError, Reply, load as load_provider
@@ -520,6 +525,45 @@ class Bookkeeping(unittest.TestCase):
 
     def test_a_path_that_does_not_exist_is_skipped_quietly(self):
         self.assertFalse(publish.commit(self.repo, "nothing", [self.repo / "not-there"]))
+
+
+class PullRequestNotice(Workspace):
+    """The file the workflow mails from. It exists only when there is a pull
+    request to tell the owner about."""
+
+    def finish(self, url, written=("content/approaches/APPR-0004-a.txt",), **options):
+        target = self.work / "pull-request.txt"
+        args = argparse.Namespace(no_pr=False, base="main", submissions_branch="main",
+                                  pr_file=str(target), **options)
+        with mock.patch.multiple(publish, commit=mock.DEFAULT, open_branch=mock.DEFAULT,
+                                 pull_request=mock.Mock(return_value=(url, url or "refused"))), \
+                contextlib.redirect_stdout(io.StringIO()), \
+                contextlib.redirect_stderr(io.StringIO()):
+            code = cli._finish(self.settings(), args, "recheck", [], list(written), [],
+                               failures=self.failures)
+        return code, target
+
+    failures = ()
+
+    def test_an_opened_pull_request_is_written_down(self):
+        code, target = self.finish("https://github.com/o/r/pull/9")
+        self.assertEqual(code, 0)
+        self.assertEqual(target.read_text(encoding="utf-8"),
+                         "https://github.com/o/r/pull/9\nRated again: APPR-0004-a.\n")
+
+    def test_a_run_that_then_fails_still_tells_the_owner(self):
+        self.failures = ["one call failed"]
+        code, target = self.finish("https://github.com/o/r/pull/9")
+        self.assertEqual(code, 2)
+        self.assertTrue(target.is_file())
+
+    def test_no_pull_request_means_no_file(self):
+        self.assertFalse(self.finish(None)[1].exists())
+        self.assertFalse(self.finish("unused", written=())[1].exists())
+
+    def test_a_long_list_is_cut_short(self):
+        text = cli.pull_request_notice("screen", "u", [f"APPR-{n:04d}-a.txt" for n in range(12)])
+        self.assertTrue(text.endswith("APPR-0009-a and 2 more.\n"))
 
 
 class Swapping(Workspace):
