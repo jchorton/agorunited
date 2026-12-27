@@ -22,83 +22,53 @@ room.
 
 Do not add swap or resize the server just for this. Resizing switches the site off for a while.
 
-## 2. Make a login that cannot change anything
-
-Log in to the server the way you usually do and run this. If you log in as root, leave out `sudo`.
-
-    sudo adduser --disabled-password --gecos "" survey
-    sudo install -d -m 700 -o survey -g survey /home/survey/.ssh
-    sudo install -m 600 -o survey -g survey ~/.ssh/authorized_keys /home/survey/.ssh/authorized_keys
-
-This account is not root and has no `sudo`, so Linux itself stops it from touching the site, nginx or
-the certificate. It uses the SSH key you already have. If the last line says the file does not exist, you
-log in with a password: run `sudo passwd survey` and give it one of its own.
-
-Creating this account is the only change to the server. Step 5 removes it.
-
-## 3. Start Claude Code
+## 2. Start Claude Code
 
 ### Way A: on your own computer
 
-Install Claude Code there [if you do not have it](https://code.claude.com/docs/en/setup). Check that the
-login works, with the server's address in place of `SERVER`:
+Install Claude Code there [if you do not have it](https://code.claude.com/docs/en/setup). It uses the
+login you already have; no new user or key is needed. Put your usual login in place of `root@SERVER` and
+check that this works without asking for a password:
 
-    ssh survey@SERVER id
+    ssh root@SERVER id
 
-Way A needs a login that does not ask for a password each time. If it asks, set up an SSH key first or
-use way B on a large enough server. Then start in an empty folder:
+**If it asks for a password or passphrase,** Claude Code cannot type it. On a Mac or Linux, open a
+connection yourself first, and leave that window open until the survey is done:
+
+    ssh -M -S ~/.ssh/survey.sock root@SERVER
+
+The login to give Claude is then `ssh -S ~/.ssh/survey.sock root@SERVER`. This does not work in Windows'
+own ssh; use WSL there.
+
+Start in an empty folder:
 
     mkdir survey && cd survey
     claude --permission-mode manual --disallowedTools "Edit,Write,NotebookEdit"
 
-Paste all of [survey-prompt.txt](survey-prompt.txt), and add a last line: `The login is: ssh survey@SERVER`
+Paste all of [survey-prompt.txt](survey-prompt.txt), and add a last line: `The login is: ssh root@SERVER`
 
 ### Way B: on the server, only with 4 GB or more
 
-    ssh survey@SERVER
     curl -fsSL https://claude.ai/install.sh | bash
-    ~/.local/bin/claude --permission-mode manual --disallowedTools "Edit,Write,NotebookEdit,Bash(sudo *),Bash(su *)"
+    ~/.local/bin/claude --permission-mode manual --disallowedTools "Edit,Write,NotebookEdit"
 
-Run the installer as `survey`, not as root. To sign in, press `c` to copy the address it shows and open
+Log in the way you usually do, then run the two lines above. An ordinary user is better than root if you
+have one. To sign in, press `c` to copy the address it shows and open
 it in the browser on your own computer. Then paste all of [survey-prompt.txt](survey-prompt.txt).
 
 ### While it runs
 
-It asks before most commands. Choose plain **Yes** each time, not "Yes, and don't ask again". Say no to
-anything with `sudo`, `systemctl restart`, `apt install`, `certbot` or `rm` in it. When the report is
-finished, type `/copy` to copy it.
+It asks before most commands. With a root login those questions are the real safeguard, because nothing
+else would stop a wrong command. Choose plain **Yes** each time, not "Yes, and don't ask again". Say no to
+anything that contains `systemctl` with `restart`, `reload`, `stop` or `disable`, or `apt install`,
+`certbot`, `rm`, or anything that changes DNS or mail. When the report is finished, type `/copy` to copy it.
 
-## 4. The part only root can read
+## 3. Finish
 
-Run this yourself from your usual login, not through Claude. It only reads. If you log in as root, change
-`sudo sh` to `sh`.
+Paste the report into the project conversation. The fixes and the switch are planned there, and nothing
+goes live without the owner's yes.
 
-    sudo sh <<'END'
-    hide() { sed -E 's/([A-Za-z_]*(PASS|SECRET|TOKEN|KEY|PWD|DATABASE_URL)[A-Za-z_]*=)[^ ]*/\1[hidden]/Ig'; }
-    echo "== listening programs"; ss -tulpn
-    echo "== personal cron jobs"
-    for f in /var/spool/cron/crontabs/*; do
-      [ -f "$f" ] && echo "-- $f" && grep -v '^#' "$f" | hide
-    done
-    echo "== number of SSH keys per account"
-    getent passwd | cut -d: -f6 | sort -u | while read -r h; do
-      k="$h/.ssh/authorized_keys"; [ -s "$k" ] && echo "$k: $(grep -c -E '^[^#]' "$k")"
-    done
-    echo "== SSH settings"; sshd -T 2>&1 | grep -i -E '^(port|permitrootlogin|passwordauthentication|allowusers|allowgroups) '
-    echo "== firewall"
-    command -v ufw >/dev/null && ufw status
-    command -v nft >/dev/null && nft list ruleset | head -60
-    echo "== certificate renewal, last 30 days"; journalctl -u certbot --since -30d --no-pager | tail -20
-    echo "== killed for lack of memory"; journalctl -k --no-pager | grep -i -E 'out of memory|oom-kill' | tail -5
-    echo "== done"
-    END
+If you used way B, type `/logout` in Claude Code, then remove it:
 
-Look the output over, then paste it after the report.
-
-## 5. Finish
-
-1. Paste the report and the output of step 4 into the project conversation. The fixes and the switch are
-   planned there, and nothing goes live without the owner's yes.
-2. Remove the account, which also removes Claude Code and its sign-in if you used way B:
-
-       sudo deluser --remove-home survey
+    rm -f ~/.local/bin/claude
+    rm -rf ~/.local/share/claude ~/.claude ~/.claude.json

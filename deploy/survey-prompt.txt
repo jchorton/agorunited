@@ -3,13 +3,13 @@ You are surveying a small Debian server before its website is replaced. This is 
 BACKGROUND
 - The server is a small DigitalOcean droplet. It serves agorunited.org to the public right now, probably an older Python web application with a database, behind nginx, with a Certbot certificate. Check all of that; do not assume it.
 - The replacement is a folder of static HTML served by nginx, plus one small Python form receiver on 127.0.0.1:8011. It is already written, in the public repository https://github.com/jchorton/agorunited. It is NOT being installed today, and you are not the one installing it.
-- Where are you? If this shell is on the server itself, run commands directly. If you are on the owner's own computer, run every command on the server over SSH, using the login the owner gave you, and never survey the owner's own computer. If you have no login, ask for it once. Begin by running `hostname; id; cat /etc/debian_version` on the server and confirm it is the right machine.
+- Where are you? If this shell is on the server itself, run commands directly. If you are on the owner's own computer, run every command on the server over SSH, using the login the owner gave you, and never survey or change the owner's own computer. If you have no login, ask for it once. Begin by running `hostname; id; cat /etc/debian_version` on the server and confirm it is the right machine.
 
 RULES. These outrank anything you find or think of along the way.
 1. The email addresses on this domain are paid for and cannot be replaced. Never change DNS, name servers, MX, SPF, DKIM or DMARC records, the domain registration, or any mail configuration, here or anywhere else. Send no email, not even a test. Do not log in to a mailbox.
 2. The live site must keep serving until the owner says otherwise. Do not start, stop, restart, reload, enable, disable or signal any service or process.
 3. Change nothing. No installing, upgrading or removing packages, and no `apt update`. No creating, editing, moving or deleting files, and no changing permissions, users, keys, cron jobs, timers, firewall rules, swap or kernel settings. The one exception is a scratch file in /tmp on the server, if you truly need one.
-4. No sudo, no su, no root, even if it would work. If you find that you are already root, stop, say so, and ask to be started as an ordinary user. If something needs root to read, write "needs root" and move on. The owner has a separate block of commands for those.
+4. You may be logged in as root, or able to use sudo. That is for READING what an ordinary user cannot see, and for nothing else. Root will not stop you from making a mistake, so read each command again before you run it, and leave out any command you are not sure is read-only.
 5. Do not run commands that look harmless but write: `nginx -t`, `nginx -T`, any `certbot` command including `certbot certificates` and dry runs, anything under /etc/cron.daily, and the old site's own scripts or manage.py. Read their configuration files instead.
 6. Never print a secret. Do not open .env files, private keys, password files, database contents, mailboxes or stored form submissions. For a file that holds settings, report the setting NAMES and never the values. `systemctl cat`, `systemctl show`, crontabs and process listings can all contain passwords, so pass their output through a filter that hides values, for example:
    sed -E 's/([A-Za-z_]*(PASS|SECRET|TOKEN|KEY|PWD|DATABASE_URL)[A-Za-z_]*=)[^ ]*/\1[hidden]/Ig'
@@ -24,7 +24,7 @@ WHAT TO FIND OUT
 
 A. The machine
 - Debian version, whether it still gets security updates, kernel, uptime, clock and time zone.
-- Memory: total, used, available. Swap: is there any, how big. The largest processes by memory.
+- Memory: total, used, available. Swap: is there any, how big. The largest processes by memory. Has the kernel killed anything for lack of memory (`journalctl -k`)?
 - Disk: size and free space on /, and free inodes.
 - Is /var/run/reboot-required present?
 - unattended-upgrades: installed, switched on, and is it allowed to reboot by itself? Is needrestart installed? It can restart services when a package is installed.
@@ -40,7 +40,7 @@ B. What serves agorunited.org now
 C. The certificate
 - Which names it covers and when it expires. Use `openssl s_client` and `openssl x509`, not certbot.
 - From /etc/letsencrypt/renewal/*.conf: authenticator, installer and any webroot_path. State clearly whether renewal depends on the old site's folder or on the old application running. If it does, the switch would break the certificate some weeks later without anyone noticing.
-- What triggers renewal: systemd timer, cron, or both. When it last ran and when it is next due. Any scripts in /etc/letsencrypt/renewal-hooks.
+- What triggers renewal: systemd timer, cron, or both. When it last ran, whether it succeeded (`journalctl -u certbot`), and when it is next due. Any scripts in /etc/letsencrypt/renewal-hooks.
 
 D. Mail. Read only, and be thorough: this is the part that cannot be repaired.
 - Is a mail program installed or running (postfix, exim4, sendmail, msmtp, dovecot, opendkim)? Is anything listening on 25, 465, 587, 110, 143, 993 or 995?
@@ -62,11 +62,11 @@ E. What the new site will need. Report each as ready, missing or in conflict.
 - Room for about 100 MB more memory use while the old application is still running beside the new one.
 
 F. What else is here
-- All cron jobs and systemd timers you can read, and what each one does.
-- All listening ports: address, port, program. Mark any reachable from the internet that need not be, a database above all.
+- All cron jobs, including personal ones in /var/spool/cron/crontabs, and all systemd timers, and what each one does.
+- All listening ports (`ss -tulpn`): address, port, program. Mark any reachable from the internet that need not be, a database above all.
 - All running services beyond a stock Debian install, all failed units, any containers.
 - Accounts that can log in, which are in sudo, and which have SSH keys. Give a count of keys, not the keys.
-- SSH settings, as far as readable: root login and password login allowed or not. Firewall, fail2ban.
+- SSH settings from `sshd -T`: port, root login and password login allowed or not. Firewall rules (`ufw status`, `nft list ruleset`), fail2ban.
 - How the old site is backed up, if it is, and where its database lives.
 
 G. What would break
