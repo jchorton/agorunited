@@ -41,38 +41,64 @@ def _settings(args):
     return config.load(path=args.config, work=args.work, overrides=overrides)
 
 
-def _finish(settings, args, job, report, written, queue_paths, extra_body="", failures=()):
-    """Commit what the run produced: a pull request for published content, a
-    plain push for the private repository's bookkeeping.
+def _bookkeeping(settings, args, job):
+    """Commit the private repository's record of what happened: the queue's
+    statuses, the decision records and the spend ledger.
 
-    The bookkeeping is always saved first, even on a failing run: the ledger and
-    the queue's statuses are a record of what really happened and must not be
-    lost because something else went wrong. Only then does a failure set the
-    exit code, so that a green run means the run did what it was asked to.
+    This runs before anything else a run might do, and its failure is loud. An
+    unrecorded spend is invisible to the ceiling, which is the one guard the
+    owner has against a runaway bill, so it must not be lost to a failure
+    somewhere further down.
+    """
+    try:
+        publish.commit(settings.work, f"{job}: decisions, statuses and spend",
+                       [settings.queue, settings.decisions, settings.state],
+                       push_to=args.submissions_branch)
+        return True
+    except SystemExit as error:
+        ledger = Ledger(settings)
+        print(
+            "\nTHE RECORD OF THIS RUN COULD NOT BE SAVED. What it spent is on this machine "
+            f"only, at {settings.state / 'spend.jsonl'}, and the next run will not see it.\n"
+            f"{ledger.summary()}\n"
+            f"The reason: {error}",
+            file=sys.stderr,
+        )
+        return False
+
+
+def _finish(settings, args, job, report, written, queue_paths, extra_body="", failures=()):
+    """Commit what the run produced: the bookkeeping first, then a pull request
+    for published content.
+
+    Only then does a failure set the exit code, so that a green run means the
+    run did what it was asked to.
     """
     for line in report:
         print(line)
-    opened = True
     if args.no_pr:
         print("\n--no-pr: nothing was committed. The files are in the working tree.")
-    else:
-        if written:
-            branch = publish.branch_name(job)
-            publish.open_branch(config.ROOT, branch, args.base)
-            publish.commit(config.ROOT, f"{job}: {len(written)} file(s) from the queue",
-                           written, push_to=branch)
-            url, message = publish.pull_request(
-                config.ROOT, branch, args.base,
-                f"{job.title()} run, {len(written)} file(s)", extra_body)
-            print("\n" + message)
-            opened = url is not None
-        if queue_paths or (settings.state / "spend.jsonl").exists():
-            publish.commit(settings.work, f"{job}: decisions, statuses and spend",
-                           [settings.queue, settings.decisions, settings.state],
-                           push_to=args.submissions_branch)
+        return 2 if failures else 0
+
+    recorded = _bookkeeping(settings, args, job)
+
+    opened = True
+    if written:
+        branch = publish.branch_name(job)
+        publish.open_branch(config.ROOT, branch, args.base)
+        publish.commit(config.ROOT, f"{job}: {len(written)} file(s) from the queue",
+                       written, push_to=branch)
+        url, message = publish.pull_request(
+            config.ROOT, branch, args.base,
+            f"{job.title()} run, {len(written)} file(s)", extra_body)
+        print("\n" + message)
+        opened = url is not None
+
     if failures:
         print(f"\n{len(failures)} model call(s) failed. The run is reported as failed.",
               file=sys.stderr)
+        return 2
+    if not recorded:
         return 2
     if not opened:
         print("\nThe work was committed and pushed but no pull request was opened, so nobody "

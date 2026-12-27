@@ -5,7 +5,7 @@ The arithmetic is the ledger's own, so the figures here are the figures the
 ceiling is enforced with.
 """
 
-from judge import content, data, uniqueness
+from judge import content, data, rate, uniqueness
 from judge.spend import Ledger
 
 #: Visible answer lengths seen in practice. A reasoning model's thinking is
@@ -31,7 +31,7 @@ def report(settings) -> str:
     ledger = Ledger(settings)
     judge, screen = settings.section("judge"), settings.section("screen")
     body = data.strip_identity(approach["body"])
-    brief = problem["body"]
+    brief = rate.brief_text(problems, problem)
     index = "\n".join(uniqueness.index(problems, approach["problem"]))
 
     calls = [

@@ -72,6 +72,12 @@ Python file.
 
 ## What a run does
 
+The judge is given the brief's header as well as its body, and where a brief
+names a parent, that parent's goal and conditions too. Without them the judge
+cannot apply the rubric's cap on a dependency's impact and flags a brief as
+incomplete for conditions that live one level up — which is exactly what the
+first real rating did.
+
 Daily, for each submission waiting, at most three calls:
 
 1. **The screen.** Publish, reject or hold, on the rubric's grounds and nothing
@@ -128,37 +134,37 @@ Measured by `python3 -m judge estimate` against the longest approach and brief
 on the site, at xAI's list prices for `grok-4.7` as read on 2026-12-26
 ($2.00 per million input tokens, $6.00 per million output):
 
-A reasoning model's thinking is billed as output, and xAI's own documentation
-says it does not count against the answer's cap. So the output column below is
-the visible answer plus `reasoning_tokens` from `judge.toml`, which is an
-assumption — 3,000 tokens for a rating — until a real run measures it. The
-earlier figures in this file assumed no thinking at all and were about three
-times too low.
+A reasoning model's thinking is billed as output and, per xAI's documentation,
+does not count against the answer's cap. The first real rating, on 2026-12-27,
+billed **$0.1058** for one recheck — the rating plus the short "why did the
+bands move?" call — against the $0.03 estimated before any real call had been
+made. `reasoning_tokens` in `judge.toml` is now 12,000 for the judge, which
+reproduces that figure within half a cent.
 
 | What | Tokens in | Tokens out | Cost |
 |---|---|---|---|
-| Screen | 2,945 | 2,140 | $0.0187 |
-| Uniqueness check | 2,600 | 2,120 | $0.0179 |
-| First rating | 3,519 | 3,420 | $0.0276 |
-| "Why did the bands move?" | 469 | 810 | $0.0058 |
+| Screen | 2,945 | 6,140 | $0.043 |
+| Uniqueness check | 2,600 | 6,120 | $0.042 |
+| First rating | 4,021 | 12,420 | $0.083 |
+| "Why did the bands move?" | 469 | 3,060 | $0.019 |
 
-- Screened and rejected or held: **$0.019**
-- Screened, checked and rated: **$0.064**
-- One monthly recheck of one approach: **$0.033**
+- Screened and rejected or held: **$0.043**
+- Screened, checked and rated: **$0.167**
+- One monthly recheck of one approach: **$0.102**, of which the "why did the
+  bands move?" call is about two cents, or a fifth. It is only asked when the
+  bands actually moved, and it is what makes a changed rating accountable, so it
+  earns its keep; `reasoning_effort` could be lowered for that call alone
+  without touching the judge, if it ever matters.
 
-So $25 a month is of the order of 390 published submissions or 750 rechecks, and
-the $7 of credit on the owner's xAI account covers about 110 published
-submissions. A full monthly recheck of the site as it stands costs about 17
-cents.
+So $25 a month is of the order of **150 published submissions or 245
+rechecks**, and the $7 of credit on the owner's xAI account covers about **40
+published submissions**. A full monthly recheck of the site as it stands — four
+approaches — costs about **40 cents**.
 
-Every xAI answer carries `usage.cost_in_usd_ticks`, the exact charge for that
-request at 10^10 ticks to the dollar. The ledger uses that figure in place of
-its own arithmetic whenever a provider states it, and the line says so, so the
-price table matters only for the guard before a call. Correct
-`reasoning_tokens` from the first real runs and run `estimate` again. A call
-that timed out is charged at its worst case and marked as an estimate, because
-the provider may have served and billed it while the job never learned the
-outcome; the real figure is on the invoice.
+The screening figure is still an assumption: no submission has been screened for
+real yet, and `reasoning_tokens` under `[screen]` is a guess between the old
+figure and the measured one. Correct it from the ledger after the first real
+screening run.
 
 Run `estimate` again after changing a model, a price or a prompt. The figures
 come from the same arithmetic the ceiling is enforced with, so they cannot

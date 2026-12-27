@@ -1,6 +1,7 @@
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,7 +9,7 @@ from pathlib import Path
 import build
 from intake import receiver
 from intake.fields import FORMS
-from judge import check, config, content, data, estimate, recheck, screen, submissions, uniqueness
+from judge import check, config, publish, content, data, estimate, recheck, screen, submissions, uniqueness
 from judge.spend import Caller, Ledger, Paused
 from judge.providers import ProviderError, Reply, load as load_provider
 from judge.providers.offline import Adapter as Offline
@@ -476,6 +477,41 @@ class Checking(Workspace):
         self.assertNotIn("xai-secret-value-abcdef", text)
         self.assertNotIn("abcdef", text)
         self.assertIn("never printed", text)
+
+
+class Bookkeeping(unittest.TestCase):
+    """git reads a relative path argument from the repository, not from where
+    the job was started. That is what left the first real run's spend
+    uncommitted, and an unrecorded spend is invisible to the ceiling."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.repo = self.root / "submissions"
+        (self.repo / "state").mkdir(parents=True)
+        (self.repo / "state" / "spend.jsonl").write_text('{"cost": 0.1}\n', encoding="utf-8")
+        for args in (["init", "-q", "-b", "main"], ["config", "user.email", "t@t.invalid"],
+                     ["config", "user.name", "Test"]):
+            subprocess.run(["git", "-C", str(self.repo), *args], check=True,
+                           capture_output=True)
+
+    def test_a_relative_work_path_still_commits_the_ledger(self):
+        elsewhere = self.root / "agorunited"
+        elsewhere.mkdir()
+        here = os.getcwd()
+        os.chdir(elsewhere)
+        self.addCleanup(os.chdir, here)
+        # exactly how the workflow invokes it: --work ../submissions
+        committed = publish.commit(Path("../submissions"), "test: the ledger",
+                                   [Path("../submissions/state")])
+        self.assertTrue(committed)
+        shown = subprocess.run(["git", "-C", str(self.repo), "show", "--name-only",
+                                "--format=", "HEAD"], capture_output=True, text=True, check=True)
+        self.assertIn("state/spend.jsonl", shown.stdout)
+
+    def test_a_path_that_does_not_exist_is_skipped_quietly(self):
+        self.assertFalse(publish.commit(self.repo, "nothing", [self.repo / "not-there"]))
 
 
 class Swapping(Workspace):

@@ -95,7 +95,8 @@ def run(settings, limit=None, month=None, force=False):
         problem = problems[approach["problem"]]
         try:
             answer, reply, flags = rate.rate(
-                judge, settings, problem["body"], approach["body"], approach["id"]
+                judge, settings, rate.brief_text(problems, problem), approach["body"],
+                approach["id"]
             )
             previous = approach["ratings"][0] if approach.get("ratings") else {}
             moved = rate.why_moved(judge, settings, answer, previous, approach["id"]) \
@@ -191,8 +192,10 @@ def _second_opinion(settings, ledger, problems, todo, written):
     for approach in todo[: int(config.get("top_approaches", 5))]:
         path = settings.content / "approaches" / f"{approach['id']}.txt"
         try:
-            answer, reply, _ = rate.rate(caller, settings, problems[approach["problem"]]["body"],
-                                         approach["body"], approach["id"])
+            answer, reply, _ = rate.rate(
+                caller, settings,
+                rate.brief_text(problems, problems[approach["problem"]]),
+                approach["body"], approach["id"])
         except Paused as pause:
             lines.append(f"- stopped: {pause}")
             break
