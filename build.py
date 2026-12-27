@@ -45,6 +45,11 @@ LIKELIHOOD_BLURB = {
     "long_shot": "Not impossible, but it needs several unlikely things to be true at once.",
     "no_known_path": "No route from here to a result that the judge can see. Still published, still rated again next month.",
 }
+IMPACT_BLURB = {
+    "life_changing": "Someone homebound could do something they cannot do now.",
+    "substantial": "A real improvement, short of removing the difficulty.",
+    "modest": "A narrow or partial gain.",
+}
 
 
 # ---------------------------------------------------------------- parsing
@@ -257,10 +262,21 @@ def page(title, body, depth=0, description=""):
 """
 
 
-def band_pill(kind, key):
+def scale(kind, key):
+    """One band drawn as filled steps, then named. The word carries the meaning, so
+    the steps are hidden from screen readers. Steps and not a continuous bar,
+    because a bar three quarters full reads as 75%, and these are not percentages."""
     table = LIKELIHOOD if kind == "likelihood" else IMPACT
-    label = table[key][0]
-    return f'<span class="pill {kind} {key}">{label}</span>'
+    label, level = table[key]
+    steps = "".join(f'<i{" class=on" if i < level else ""}></i>' for i in range(len(table)))
+    return f'<span class="steps {kind}" aria-hidden="true">{steps}</span> <b>{label}</b>'
+
+
+def gauge(r):
+    """Both bands of a rating, side by side."""
+    return (f'<p class="gauge"><span class="part">Likelihood: {scale("likelihood", r["likelihood"])}</span>'
+            f'<span class="sep"> · </span>'
+            f'<span class="part">Impact: {scale("impact", r["impact"])}</span></p>')
 
 
 def sample_flag(item):
@@ -273,12 +289,7 @@ def sample_flag(item):
 def problem_card(p, rank=None):
     best = p["best"]
     r = current(best) if best else None
-    bar = ""
-    if r:
-        width = LIKELIHOOD[r["likelihood"]][1] * 25
-        bar = f'<div class="bar"><span style="width:{width}%"></span></div>'
-    bands = (band_pill("likelihood", r["likelihood"]) + band_pill("impact", r["impact"])) if r \
-        else '<span class="pill none">Needs ideas</span>'
+    bands = gauge(r) if r else '<p class="bands"><span class="pill none">Needs ideas</span></p>'
     count = len(p["approaches"])
     line = f"{count} approach{'es' if count != 1 else ''}" if count else "No approach yet"
     mark = '<span class="tag">Sample</span>' if p["sample"] else ""
@@ -286,25 +297,91 @@ def problem_card(p, rank=None):
     return f"""<li class="card">
   {num}
   <div class="cardmain">
-    <p class="meta">{html.escape(p["id"])} · {html.escape(p.get("field", ""))} · {line} {mark}</p>
     <h3><a href="problems/{p["id"]}.html">{html.escape(p["title"])}</a></h3>
-    {bar}
-    <p class="bands">{bands}</p>
+    <p class="meta">{html.escape(p["id"])} · {html.escape(p.get("field", ""))} · {line} {mark}</p>
+    {bands}
   </div>
 </li>"""
 
 
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
+OBJECTION = re.compile(r"\b(binding|limiting|decisive) objection\b|\bobjection that (binds|limits|caps)\b", re.I)
+TEST_FALLS_SHORT = re.compile(r"\btest\b.*\b(not|never)\b.*\bobjection\b", re.I)
+
+
+def objection_in(reasons):
+    """The judge's own sentence naming the binding objection. The rating has no
+    field of its own for it, so if no sentence says so, all the reasons are shown:
+    the judge is told to name it there, and nothing here may paraphrase."""
+    for sentence in SENTENCE_END.split(reasons):
+        if OBJECTION.search(sentence) and not TEST_FALLS_SHORT.search(sentence):
+            return sentence
+    return reasons
+
+
+def test_caveat_in(reasons):
+    """The judge's sentence saying the proposed test would not settle the
+    objection, if there is one."""
+    return next((s for s in SENTENCE_END.split(reasons) if TEST_FALLS_SHORT.search(s)), "")
+
+
+def opening_of(body, heading, limit=700):
+    """The first paragraph under a heading, word for word. A very long one stops
+    at the end of a sentence."""
+    found = re.search(rf"^## {re.escape(heading)}[ \t]*\n+(.*?)(?=\n[ \t]*\n|\n## |\Z)", body, re.S | re.M)
+    text = found.group(1).strip() if found else ""
+    if len(text) <= limit or re.match(r"[-*] |\d+\. ", text):
+        return text
+    kept = ""
+    for sentence in SENTENCE_END.split(text):
+        if kept and len(kept) + len(sentence) > limit:
+            break
+        kept = f"{kept} {sentence}".strip()
+    if kept.count("**") % 2:
+        kept += "**"
+    return kept + " […]"
+
+
+TEST_HEADING = "Next and cheapest test"
+
+
+def key_points(a):
+    """The panel at the top of an approach. Every sentence in it is quoted from the
+    rating or the submission, and says which."""
+    r = current(a)
+    if not r:
+        return ""
+    points = [("The objection that binds", "the judge", f'<p>{inline(objection_in(r["likelihood_reasons"]))}</p>')]
+    test = opening_of(a["body"], TEST_HEADING)
+    if test:
+        caveat = test_caveat_in(r["likelihood_reasons"])
+        points.append(("The cheapest next test", "the submission", markdown(test)
+                       + (f'<p class="caveat"><b>The judge on this test:</b> {inline(caveat)}</p>' if caveat else "")
+                       + f'<p><a href="#{a["id"]}-test">The whole test</a></p>'))
+    if r.get("biggest_lever"):
+        points.append(("What would raise it most", "the judge", f'<p>{inline(r["biggest_lever"])}</p>'))
+    cells = "".join(f'<div><h3>{title}</h3>{text}<p class="from">Quoted from {source}</p></div>'
+                    for title, source, text in points)
+    note = f' · <a href="#{a["id"]}-note">which brief this was rated against</a>' if a.get("ratings_note") else ""
+    return f"""<div class="keypoints">
+  {gauge(r)}
+  <p class="meta">Rated {html.escape(r["date"])} by {inline(r["judge"])}{note}</p>
+  <div class="points">{cells}</div>
+</div>"""
+
+
 def rating_block(r, first):
+    # The panel above already shows the current rating's bands and lever.
     lever = f'<p class="lever"><b>What would most raise the band:</b> {inline(r["biggest_lever"])}</p>' \
-        if r.get("biggest_lever") else ""
+        if r.get("biggest_lever") and not first else ""
     assumed = f'<p class="assumed"><b>Rated assuming:</b> {inline(r["assumed"])}</p>' \
         if r.get("assumed") else ""
     moved = f'<p class="moved"><b>Why it differs from the previous rating:</b> {inline(r["moved"])}</p>' \
         if r.get("moved") else ""
     flag = f'<p class="assumed"><b>Flagged:</b> {html.escape(r["flag"])}</p>' if r.get("flag") else ""
     return f"""<article class="rating {'now' if first else 'past'}">
-  <p class="meta">{'Current rating' if first else 'Earlier rating'} · {html.escape(r["date"])} · {inline(r["judge"])}</p>
-  <p class="bands">{band_pill("likelihood", r["likelihood"])}{band_pill("impact", r["impact"])}</p>
+  <p class="meta">{'Current rating, in full' if first else 'Earlier rating'} · {html.escape(r["date"])} · {inline(r["judge"])}</p>
+  {'' if first else gauge(r)}
   <p class="reasons">{inline(r["likelihood_reasons"])}</p>
   <p class="reasons impactreason">{inline(r["impact_reasons"])}</p>
   {lever}{assumed}{moved}{flag}
@@ -326,11 +403,13 @@ def ratings_note(a):
     page says what each rating was measured against instead."""
     if not a.get("ratings_note"):
         return ""
-    return f'<p class="ratingsnote">{inline(a["ratings_note"])}</p>'
+    return f'<p class="ratingsnote" id="{a["id"]}-note">{inline(a["ratings_note"])}</p>'
 
 
 def approach_section(a):
     ratings = a.get("ratings") or []
+    prose = markdown(approach_body(a["body"]), base_level=3).replace(
+        f"<h3>{TEST_HEADING}</h3>", f'<h3 id="{a["id"]}-test">{TEST_HEADING}</h3>', 1)
     blocks = "".join(rating_block(r, i == 0) for i, r in enumerate(ratings))
     history = ""
     if len(ratings) > 1:
@@ -338,13 +417,14 @@ def approach_section(a):
 {''.join(rating_block(r, False) for r in ratings[1:])}</details>"""
         blocks = rating_block(ratings[0], True) + history
     return f"""<section class="approach" id="{a["id"]}">
+  <h2>{html.escape(a["title"])}</h2>
   <p class="meta">{html.escape(a["id"])} · submitted {html.escape(a.get("submitted", ""))} ·
   {html.escape(a.get("credit", ""))}</p>
-  <h2>{html.escape(a["title"])}</h2>
   {sample_flag(a)}
+  {key_points(a)}
   {ratings_note(a)}
   <div class="judged">{blocks}</div>
-  <div class="prose">{markdown(approach_body(a["body"]), base_level=3)}</div>
+  <div class="prose">{prose}</div>
 </section>"""
 
 
@@ -396,7 +476,7 @@ def problem_page(p, problems):
   and if it adds a citation, a weakness or a better test, the existing entry is updated and you are
   credited on it.</p>
   <p><a class="cta" href="../submit-approach.html?problem={html.escape(p["id"])}">Submit an approach to this problem</a>
-  <a class="plain dark" href="../submit-problem.html">Or write a new problem brief</a></p>
+  <a class="plain" href="../submit-problem.html">Or write a new problem brief</a></p>
 </section>"""
     side_cta = (f'<p><a class="cta" href="../submit-approach.html?problem={html.escape(p["id"])}">'
                 'Submit an approach</a></p>')
@@ -415,11 +495,17 @@ def problem_page(p, problems):
 </section>"""
         side_cta = (f'<p><a class="plain" href="{target["id"]}.html">Go to {html.escape(target["id"])}</a></p>'
                     if target else "")
+    best = p["best"]
+    standing = f"""<div class="standing">
+    <p>Best approach so far: <a href="#{best["id"]}">{html.escape(best["title"])}</a></p>
+    {gauge(current(best))}
+  </div>""" if best and current(best) else ""
     body = f"""<main>
 <section class="band hero problemhero">
+  <h1>{html.escape(p["title"])}</h1>
   <p class="meta">{html.escape(p["id"])} · {html.escape(p.get("field", ""))} ·
   opened {html.escape(p.get("opened", ""))} · {html.escape(p.get("status", "open")).title()}</p>
-  <h1>{html.escape(p["title"])}</h1>
+  {standing}
   {sample_flag(p)}
   {''.join(rel)}
 </section>
@@ -468,9 +554,10 @@ def index_page(problems):
   page, says why and where its work went, and its number is never reused.</p>
   <ul class="plainlist">{rows}</ul>
 </section>"""
-    legend = "".join(
-        f'<div class="legenditem"><span class="pill likelihood {k}">{v[0]}</span>'
-        f'<p>{LIKELIHOOD_BLURB[k]}</p></div>' for k, v in LIKELIHOOD.items())
+    legend = {
+        kind: "".join(f'<div class="legenditem"><p class="gauge"><span class="part">{scale(kind, k)}</span></p>'
+                      f'<p>{blurb}</p></div>' for k, blurb in blurbs.items())
+        for kind, blurbs in (("likelihood", LIKELIHOOD_BLURB), ("impact", IMPACT_BLURB))}
     body = f"""<main>
 <section class="band hero">
   <div class="herotext">
@@ -497,12 +584,14 @@ def index_page(problems):
 </section>
 
 <section class="band legend">
-  <h2 class="sectiontitle">What the likelihood bands mean</h2>
-  <div class="legendgrid">{legend}</div>
+  <h2 class="sectiontitle">What the bands mean</h2>
+  <h3>Likelihood: would it work?</h3>
+  <div class="legendgrid">{legend["likelihood"]}</div>
+  <h3>Impact: how much would it matter?</h3>
+  <div class="legendgrid">{legend["impact"]}</div>
   <p class="lede">Never a percentage, never a score out of ten. The bands are coarse on purpose,
-  because the underlying estimate is coarse and a number would hide that. Alongside likelihood, each
-  approach gets an impact band — life-changing, substantial or modest — which is mostly a property of
-  the problem rather than the approach.</p>
+  because the underlying estimate is coarse and a number would hide that. Impact is mostly a property
+  of the problem rather than the approach.</p>
 </section>
 
 <section class="band twoways">
