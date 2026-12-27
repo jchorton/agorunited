@@ -1,6 +1,6 @@
 #!/bin/sh
 # Copy the private submission files to the private GitHub repository.
-# Run by cron every six hours as the user agorunited-backup. See RUNBOOK.md.
+# Run by cron every six hours as the user agorunited-backup. See INSTALL.md.
 #
 # It leaves the time of this run in last-backup.txt and pushes even when nothing
 # else changed. deploy/backup-check.yml, which runs on GitHub, sends the alarm
