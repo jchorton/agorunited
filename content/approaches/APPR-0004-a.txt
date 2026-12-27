@@ -134,6 +134,18 @@ which is the binding objection above.
 ```json
 [
   {
+    "date": "2026-12-27",
+    "judge": "grok-4.7",
+    "likelihood": "plausible",
+    "likelihood_reasons": "The thiol-disulfide mechanism is sound and the nail and stratum-corneum results point the right way, but the binding objection is that fluid leaving the cavity can injure dermis: the cyst has no punctum, instillation can pressurize the wall, a cited leak of this agent during drainage damaged skin, and nothing here contains the fluid. That fails the required condition that escape must not harm dermis, and the proposed incubation of discarded cyst contents would not settle it. Absence of a direct trichilemmal result would not, on its own, push the band below plausible. The brief invokes PROB-0003's acceptable and 'not yet, but soon' lists without stating them, so I assumed no future capability and, on the generous reading, did not treat a needle into an otherwise closed cavity as the barred surgical opening.",
+    "impact": "substantial",
+    "impact_reasons": "If the keratin can leave without an incision, a homebound person could lose the mass without surgery, a real improvement short of a capability they otherwise lack.",
+    "biggest_lever": "One ex vivo check that both asks whether trichilemmal keratin becomes drainable and whether fluid that leaves the specimen injures dermis; the keratin-only incubation already proposed cannot raise the band.",
+    "assumed": null,
+    "moved": "The difference is only in judgement: the approach, brief, and evidence are the same, but the earlier rating treats the unanswered dermal-safety condition as binding enough to cap worth_trying at modest, while I still rate the cheap ex vivo test as highly worth running.",
+    "flag": "brief_incomplete"
+  },
+  {
     "date": "2026-12-25",
     "judge": "rated against PROB-0004, after the brief was split",
     "likelihood": "worth_trying",
