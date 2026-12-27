@@ -99,6 +99,12 @@ the alerts mailbox when it is not empty, so a proposal cannot sit in the queue
 with nobody told. The owner answers it with a numbered file in
 `content/proposals/`.
 
+When either job opens a pull request, `--pr-file` writes its address and one line
+on what it holds, and the workflow mails that to the alerts mailbox. GitHub does
+not send its own notice, because the pull request is opened with the owner's
+token. That is one message per run that opens one; with the proposal and failure
+notices a daily run sends three at most, against the mailbox's 50 a day.
+
 Monthly: every open approach again, from the top of the ranking down, blind to
 its own earlier ratings, with a short second call asking why the bands moved
 where they did move. Ratings are appended; nothing is ever overwritten.

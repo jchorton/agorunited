@@ -15,6 +15,7 @@ Common options:
     --force            recheck only: rate again even if already rated this month
     --no-pr            write the files, commit nothing, open nothing
     --notice-file P    write anything the owner must read (waiting change proposals) to P
+    --pr-file P        write the pull request's address and what is in it to P, if one is opened
 """
 
 import argparse
@@ -67,6 +68,16 @@ def _bookkeeping(settings, args, job):
         return False
 
 
+def pull_request_notice(job, url, written) -> str:
+    """The two lines the workflow mails to the owner: where the pull request is
+    and what is in it. File names only, which the job chose itself, so nothing a
+    stranger typed ends up in the message."""
+    names = sorted(Path(p).stem for p in written)
+    listed = ", ".join(names[:10]) + (f" and {len(names) - 10} more" if len(names) > 10 else "")
+    what = "Rated again" if job == "recheck" else "Added or updated from the queue"
+    return f"{url}\n{what}: {listed}.\n"
+
+
 def _finish(settings, args, job, report, written, queue_paths, extra_body="", failures=()):
     """Commit what the run produced: the bookkeeping first, then a pull request
     for published content.
@@ -93,6 +104,12 @@ def _finish(settings, args, job, report, written, queue_paths, extra_body="", fa
             f"{job.title()} run, {len(written)} file(s)", extra_body)
         print("\n" + message)
         opened = url is not None
+        if opened and args.pr_file:
+            # GitHub does not notify the owner: the pull request is opened with
+            # the owner's own token, so it counts as their own action. The
+            # workflow mails the alerts mailbox when this file exists.
+            Path(args.pr_file).write_text(pull_request_notice(job, url, written),
+                                          encoding="utf-8")
 
     if failures:
         print(f"\n{len(failures)} model call(s) failed. The run is reported as failed.",
@@ -120,6 +137,8 @@ def main(argv=None):
     parser.add_argument("--submissions-branch", default="main")
     parser.add_argument("--no-pr", action="store_true")
     parser.add_argument("--notice-file", help="write anything the owner must read to this file")
+    parser.add_argument("--pr-file",
+                        help="write the address and contents of an opened pull request to this file")
     parser.add_argument("--force", action="store_true",
                         help="recheck: rate again even if rated this month, to test a new install")
     args = parser.parse_args(argv)
