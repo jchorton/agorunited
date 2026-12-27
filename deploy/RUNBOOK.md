@@ -1,6 +1,6 @@
 # Putting the form and the backup on the server
 
-Nothing here has been run on the real server. The program, the backup script and the nginx rules were
+Apart from the database copy in step 1, nothing here has been run on the real server. The program, the backup script and the nginx rules were
 tested on another machine. The steps were corrected after a read-only survey of the server on
 2026-12-27. Steps 1 to 6 change nothing a visitor can see, apart from the minute or two of the reboot
 in step 1. Step 7 replaces the live site.
@@ -12,7 +12,9 @@ runbook could break email, but that would, and so would closing the DigitalOcean
 name servers at Namecheap or letting the domain expire. Deleting the droplet does not.
 
 You need: the usual login on the server, about an hour, and the owner's GitHub account for steps 4 and 5.
-Root cannot log in directly, so log in as yourself and run `sudo -i`. Every command below is run as root.
+Log in as yourself (`jchorton`), not as root, which cannot log in directly. Each command says `sudo` where it
+needs it, so copy them as they are. Every block works from any folder and after a new login. Where a command
+has no `sudo`, do not add it.
 
 **Do not use git in the old site's folder.** See step 1.
 
@@ -22,10 +24,10 @@ For a fuller look that changes nothing, do [SURVEY.md](SURVEY.md) before this st
 
 **Save the database.** Undoing the switch needs the old database, and the server had no recent copy.
 
-    (umask 077; cd / && runuser -u postgres -- pg_dumpall > /root/old-site-database.sql)
-    ls -l /root/old-site-database.sql && tail -3 /root/old-site-database.sql
+    sudo sh -c 'umask 077; cd / && runuser -u postgres -- pg_dumpall > /root/old-site-database.sql'
+    sudo ls -l /root/old-site-database.sql && sudo tail -5 /root/old-site-database.sql
 
-It must not be empty, and must end with `PostgreSQL database cluster dump complete`. It holds personal
+It must not be empty, and must say `PostgreSQL database cluster dump complete` at the end. It holds personal
 data and passwords, so leave it in root's folder and never put it in a repository.
 
 **Take a snapshot.** In DigitalOcean, open the droplet, then **Backups & Snapshots**, **Snapshots**, and
@@ -35,9 +37,10 @@ take one. Wait until it is listed. Do not go on without both copies.
 puts the old nginx files back and reboots the server. It did its job in November. First check that
 nothing runs it by itself, then rename it:
 
-    grep -rs apply-security-updates /etc/cron* /etc/systemd/system /var/spool/cron
+    sudo grep -rs apply-security-updates /etc/cron* /etc/systemd/system /var/spool/cron
     cd /home/jchorton/agor-django
-    mv apply-security-updates.sh apply-security-updates.sh.retired && chmod a-x apply-security-updates.sh.retired
+    sudo mv apply-security-updates.sh apply-security-updates.sh.retired
+    sudo chmod a-x apply-security-updates.sh.retired
 
 The `grep` should print nothing. If it prints a line, stop and find out what that is.
 
@@ -45,71 +48,77 @@ The `grep` should print nothing. If it prints a line, stop and find out what tha
 the old repository was renamed and this one took its name. A push from there could publish the old
 site's history.
 
-    runuser -u jchorton -- git -C /home/jchorton/agor-django/agorunited remote remove origin
-    runuser -u jchorton -- git -C /home/jchorton/agor-django/agorunited remote -v
+    git -C /home/jchorton/agor-django/agorunited remote remove origin
+    git -C /home/jchorton/agor-django/agorunited remote -v
 
-The second command should print nothing.
+No `sudo` here, because the folder is yours. The second command should print nothing.
 
 **Reboot, on an earlier day than the switch.** One has been waiting since 18 December. Done separately,
 any fault has one obvious cause.
 
-    reboot
+    sudo reboot
 
 A few minutes later, check that the old site and its `/about/` page still open.
 
 **Look around.**
 
     cat /etc/debian_version && free -m && df -h /
-    ls /etc/nginx/sites-enabled/ && nginx -T | grep -n -E 'server_name|root|include|location'
-    ss -ltnp
+    ls /etc/nginx/sites-enabled/ && sudo nginx -T 2>/dev/null | grep -n -E 'server_name|root|include|location'
+    sudo ss -ltnp
 
 The live site's file is `/etc/nginx/sites-available/agorunited2`, linked from `sites-enabled`. If port 8011 is taken, choose another and
 change it in both `agorunited-intake.service` and `nginx-site.conf`.
 
 ## 2. Install and fetch
 
-    apt install gunicorn git rsync curl
-    git clone https://github.com/jchorton/agorunited /opt/agorunited
+    sudo apt install gunicorn git rsync curl
+    sudo git clone https://github.com/jchorton/agorunited /opt/agorunited
     cd /opt/agorunited && python3 -m unittest discover tests
 
 ## 3. Private folders and the receiver
 
 Two users, so that a hole in the form does not give away the backup key.
 
-    adduser --system --group --no-create-home agorunited-intake
-    adduser --system --group --home /var/lib/agorunited-backup agorunited-backup
-    adduser agorunited-backup agorunited-intake
-    chmod 700 /var/lib/agorunited-backup
-    install -d -o agorunited-intake -g agorunited-intake -m 2750 /var/lib/agorunited
+    sudo adduser --system --group --no-create-home agorunited-intake
+    sudo adduser --system --group --home /var/lib/agorunited-backup agorunited-backup
+    sudo adduser agorunited-backup agorunited-intake
+    sudo chmod 700 /var/lib/agorunited-backup
+    sudo install -d -o agorunited-intake -g agorunited-intake -m 2750 /var/lib/agorunited
     for d in queue contacts held rejected; do
-      install -d -o agorunited-intake -g agorunited-intake -m 2750 /var/lib/agorunited/$d
+      sudo install -d -o agorunited-intake -g agorunited-intake -m 2750 /var/lib/agorunited/$d
     done
-    cp deploy/agorunited-intake.service /etc/systemd/system/
-    systemctl daemon-reload && systemctl enable --now agorunited-intake
+    sudo cp /opt/agorunited/deploy/agorunited-intake.service /etc/systemd/system/
+    sudo systemctl daemon-reload && sudo systemctl enable --now agorunited-intake
     curl -i http://127.0.0.1:8011/submit
 
 The last command should answer `405`. If the service does not start, read
-`journalctl -u agorunited-intake`.
+`sudo journalctl -u agorunited-intake`.
 
 ## 4. The backup key
 
 This key opens one repository and nothing else. Never use a personal access token here.
 
-    B="runuser -u agorunited-backup --"
-    cd /var/lib/agorunited-backup && $B mkdir -m 700 .ssh
-    $B ssh-keygen -t ed25519 -N '' -C agorunited-backup -f /var/lib/agorunited-backup/.ssh/id_ed25519
+    cd /
+    sudo -H -u agorunited-backup mkdir -m 700 /var/lib/agorunited-backup/.ssh
+    sudo -H -u agorunited-backup ssh-keygen -t ed25519 -N '' -C agorunited-backup \
+      -f /var/lib/agorunited-backup/.ssh/id_ed25519
     curl -s https://api.github.com/meta | python3 -c \
       'import json,sys; [print("github.com", k) for k in json.load(sys.stdin)["ssh_keys"]]' \
-      | $B tee .ssh/known_hosts
-    cat .ssh/id_ed25519.pub
+      | sudo -H -u agorunited-backup tee /var/lib/agorunited-backup/.ssh/known_hosts
+    sudo cat /var/lib/agorunited-backup/.ssh/id_ed25519.pub
+
+The `tee` command should print a few lines starting with `github.com`. The files must belong to
+`agorunited-backup`, which is why these run as that user and not as root.
 
 In GitHub, open `agorunited-submissions`, then **Settings**, **Deploy keys**, **Add deploy key**. Paste
 the line from the last command and tick **Allow write access**. Check that the repository still says
 **Private**. Then:
 
-    $B git clone git@github.com:jchorton/agorunited-submissions.git clone
-    $B /opt/agorunited/deploy/backup.sh
-    cp /opt/agorunited/deploy/agorunited-backup.cron /etc/cron.d/agorunited-backup
+    cd /
+    sudo -H -u agorunited-backup git clone git@github.com:jchorton/agorunited-submissions.git \
+      /var/lib/agorunited-backup/clone
+    sudo -H -u agorunited-backup /opt/agorunited/deploy/backup.sh
+    sudo cp /opt/agorunited/deploy/agorunited-backup.cron /etc/cron.d/agorunited-backup
 
 It should say `backed up 0 waiting submissions`, and `last-backup.txt` should appear on GitHub.
 
@@ -141,15 +150,18 @@ Keep it that way.
 
 ## 6. Prepare the switch
 
-    cd /opt/agorunited && git pull && python3 build.py
-    mkdir -p /var/www/agorunited && rsync -r --delete site/ /var/www/agorunited/
-    cp deploy/nginx-limits.conf /etc/nginx/conf.d/agorunited-submit-limits.conf
-    cp deploy/nginx-site.conf /etc/nginx/snippets/agorunited-site.conf
-    nginx -t
+    cd /opt/agorunited && sudo git pull && sudo python3 build.py
+    sudo mkdir -p /var/www/agorunited
+    sudo rsync -r --delete /opt/agorunited/site/ /var/www/agorunited/
+    sudo cp /opt/agorunited/deploy/nginx-limits.conf /etc/nginx/conf.d/agorunited-submit-limits.conf
+    sudo cp /opt/agorunited/deploy/nginx-site.conf /etc/nginx/snippets/agorunited-site.conf
+    sudo nginx -t
 
 Note the name `agorunited-submit-limits.conf`. **Leave the existing `agorunited-limits.conf` alone.** The
 old site cannot run without it, so overwriting it would take the site down at the next restart and would
-stop the undo from working. If `nginx -t` reports an error, delete the two files just copied and stop.
+stop the undo from working. If `nginx -t` reports an error, delete the two files just copied and stop:
+
+    sudo rm /etc/nginx/conf.d/agorunited-submit-limits.conf /etc/nginx/snippets/agorunited-site.conf
 
 ## 7. Switch the live site
 
@@ -158,8 +170,9 @@ stop the undo from working. If `nginx -t` reports an error, delete the two files
 Check that the database copy and the snapshot from step 1 exist. Then save the site's nginx file outside
 `/etc/nginx` and open the original:
 
-    cp /etc/nginx/sites-available/agorunited2 /root/agorunited2.before-switch
-    nano /etc/nginx/sites-available/agorunited2
+    sudo ls -l /root/old-site-database.sql
+    sudo cp /etc/nginx/sites-available/agorunited2 /root/agorunited2.before-switch
+    sudo nano /etc/nginx/sites-available/agorunited2
 
 In the first `server` block, delete all five `location` sections and put the `include` line in their
 place. Change nothing else. The first block should then read:
@@ -175,8 +188,8 @@ place. Change nothing else. The first block should then read:
 
 Leave the second `server` block, for port 80, alone. It sends visitors from http to https. Then:
 
-    nginx -t && systemctl reload nginx
-    certbot renew --dry-run
+    sudo nginx -t && sudo systemctl reload nginx
+    sudo certbot renew --dry-run
 
 If `nginx -t` reports an error, nothing has changed for visitors yet. Put the saved file back.
 
@@ -191,16 +204,23 @@ Expect `200` twice, then the header.
 
 Send one test submission of each of the three kinds through the site, one of them with an email address. Check that:
 
-- each appears in `/var/lib/agorunited/queue`
-- the address is only in `/var/lib/agorunited/contacts`
-- all of them reach the private repository after `runuser -u agorunited-backup -- /opt/agorunited/deploy/backup.sh`
+- each appears in the queue: `sudo ls -l /var/lib/agorunited/queue`
+- the address is only in `contacts`, with the address you used in place of ADDRESS:
+  `sudo grep -rl ADDRESS /var/lib/agorunited`
+- all of them reach the private repository after this:
 
-Then delete the test files.
+      cd / && sudo -H -u agorunited-backup /opt/agorunited/deploy/backup.sh
+
+Then delete the test files by name, using the names the first two checks showed. A `*` will not work,
+because your login cannot look inside these folders:
+
+    sudo rm /var/lib/agorunited/queue/NAME
+    sudo rm /var/lib/agorunited/contacts/NAME
 
 **To undo:**
 
-    cp /root/agorunited2.before-switch /etc/nginx/sites-available/agorunited2
-    nginx -t && systemctl reload nginx
+    sudo cp /root/agorunited2.before-switch /etc/nginx/sites-available/agorunited2
+    sudo nginx -t && sudo systemctl reload nginx
 
 The old site returns at once. That works only while these are untouched, so leave them until the new site
 has settled: the old `agorunited-limits.conf`, `gunicorn.socket`, `gunicorn.service`, PostgreSQL, the old
@@ -216,11 +236,23 @@ site's folder, and the `user` line in `/etc/nginx/nginx.conf`.
 
 ## Afterwards
 
-- **Is it backing up?** `journalctl -t agorunited-backup`
-- **Update the site or the form:** `cd /opt/agorunited && git pull && python3 build.py && rsync -r --delete site/ /var/www/agorunited/ && systemctl restart agorunited-intake`
-- **Restore:** clone the private repository, copy its four folders into `/var/lib/agorunited`, then
-  `chown -R agorunited-intake:agorunited-intake /var/lib/agorunited`.
-- **Turn the form off:** `systemctl disable --now agorunited-intake`. The rest of the site stays up.
+- **Is it backing up?** `sudo journalctl -t agorunited-backup`
+- **Update the site or the form:**
+
+      cd /opt/agorunited && sudo git pull && sudo python3 build.py &&
+        sudo rsync -r --delete /opt/agorunited/site/ /var/www/agorunited/ &&
+        sudo systemctl restart agorunited-intake
+
+- **Restore** from the server's copy of the private repository. If that copy is gone, clone it again as in
+  step 4 first. A folder that was empty is not in the copy, so it is skipped.
+
+      for d in queue contacts held rejected; do
+        sudo test -d /var/lib/agorunited-backup/clone/$d &&
+          sudo rsync -rt /var/lib/agorunited-backup/clone/$d/ /var/lib/agorunited/$d/
+      done
+      sudo chown -R agorunited-intake:agorunited-intake /var/lib/agorunited
+
+- **Turn the form off:** `sudo systemctl disable --now agorunited-intake`. The rest of the site stays up.
 - **Limits** are at the top of `intake/receiver.py`: 10 submissions an hour and 30 a day from one
   network, 300 a day in all, 2,000 waiting, 256 KB each.
 
@@ -237,9 +269,9 @@ Every mailbox holds 50 MB and sends at most 50 messages a day.
   timer. It must record who has been told before it can run twice, and stop at 40 messages a day.
 
 **When someone asks for their address to be removed:** find it with
-`grep -ril ADDRESS /var/lib/agorunited` and delete that file from `contacts/`. The next backup removes it
+`sudo grep -ril ADDRESS /var/lib/agorunited` and delete that file from `contacts/` with `sudo rm`. The next backup removes it
 from the current copy but not from the private repository's history. To clear that too, run
-`git filter-repo --invert-paths --path contacts/SUB-....txt` on a fresh clone, force-push it, and replace
+`git filter-repo --invert-paths --path contacts/SUB-....txt` on a fresh clone on your own computer, force-push it, and replace
 the server's copy in `/var/lib/agorunited-backup/clone` with a new clone.
 
 ## Known gaps
