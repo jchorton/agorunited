@@ -134,6 +134,17 @@ which is the binding objection above.
 ```json
 [
   {
+    "date": "2026-12-27",
+    "judge": "grok-4.7",
+    "likelihood": "plausible",
+    "likelihood_reasons": "Disulfide reduction is a sound account of how a free thiol could soften keratin, and the cited human nail and scale results point that way, but the approach fails the required condition that agent escaping the cavity must not injure dermis. A published extravasation injury is evidence the other way, and a pressurised, unvented cyst has no containment answer; that safety gap is the binding objection. Missing trichilemmal-specific data would not by itself drop the band below plausible. The proposed dish test on discarded contents would not settle that objection, because it never exposes dermis.",
+    "impact": "modest",
+    "impact_reasons": "Impact is capped at what solving the parent would be worth — durable lining control without travel, at most a substantial gain for someone homebound — and this dependency only liquefies contents the parent already says the lining will rebuild, so on its own it is a modest, temporary change.",
+    "biggest_lever": "Evidence that acetylcysteine leaving the cavity does not injure dermis, or a way to keep it from escaping.",
+    "assumed": null,
+    "moved": "The difference is only in judgement: the approach, brief, and evidence are the same, and a stricter reading of the unresolved dermal-safety objection holds the idea at plausible rather than worth trying while modest is unchanged."
+  },
+  {
     "date": "2026-12-25",
     "judge": "rated against PROB-0004, after the brief was split",
     "likelihood": "worth_trying",
