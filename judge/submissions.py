@@ -38,7 +38,7 @@ class Submission:
     @property
     def kind(self):
         kind = self.head.get("kind", "")
-        return kind if kind in ("approach", "problem") else ""
+        return kind if kind in ("approach", "problem", "proposal") else ""
 
     @property
     def status(self):
@@ -92,8 +92,13 @@ class Submission:
         self.head = head
 
 
-def waiting(settings):
-    """Every submission still waiting, oldest first."""
+#: What the screening job decides. A change proposal is not here: accepting or
+#: rejecting one is the owner's alone, so no job screens, rates or decides it.
+SCREENED = ("approach", "problem")
+
+
+def waiting(settings, kinds=SCREENED):
+    """Every submission of these kinds still waiting, oldest first."""
     folder = settings.queue
     if not folder.is_dir():
         raise SystemExit(
@@ -106,9 +111,19 @@ def waiting(settings):
             submission = Submission(path)
         except (ValueError, UnicodeDecodeError):
             continue
-        if submission.status == "waiting" and submission.kind:
+        if submission.status == "waiting" and submission.kind in kinds:
             found.append(submission)
     return found
+
+
+def waiting_proposals(settings):
+    """Change proposals waiting for the owner.
+
+    They are listed, never decided. The daily run reports them so that a
+    proposal cannot sit in the queue with nobody told, which is the whole point
+    of having a feedback route at all.
+    """
+    return waiting(settings, kinds=("proposal",))
 
 
 def record_decision(settings, submission, lines):

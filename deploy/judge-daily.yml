@@ -50,8 +50,36 @@ jobs:
         run: |
           python3 -m judge screen \
             --work ../submissions \
+            --notice-file "$RUNNER_TEMP/notices.txt" \
             ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }} \
             ${{ inputs.dry_run && '--provider offline --no-pr' || '' }}
+      - name: Tell the owner that a change proposal is waiting
+        if: success()
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          ALERTS_ADDRESS: ${{ secrets.ALERTS_ADDRESS }}
+          ALERTS_PASSWORD: ${{ secrets.ALERTS_PASSWORD }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        shell: python
+        run: |
+          import os, pathlib, smtplib
+          from email.message import EmailMessage
+          notices = pathlib.Path(os.environ["RUNNER_TEMP"], "notices.txt")
+          text = notices.read_text(encoding="utf-8").strip() if notices.is_file() else ""
+          if not text:
+              raise SystemExit(0)   # the ordinary case: nothing needs the owner
+          address = os.environ["ALERTS_ADDRESS"]
+          message = EmailMessage()
+          message["From"] = message["To"] = address
+          message["Subject"] = "AgorUnited: a change proposal is waiting"
+          # The titles below were typed by a stranger. They are quoted text in a
+          # message, nothing more; nothing has been screened, rated or decided.
+          message.set_content(
+              text + "\n\nNothing was decided. Accepting or rejecting a change proposal is "
+              "yours alone.\n\nThe run: " + os.environ["RUN_URL"] + "\n\nSent by a program.\n")
+          with smtplib.SMTP_SSL(os.environ["SMTP_HOST"], 465, timeout=30) as server:
+              server.login(address, os.environ["ALERTS_PASSWORD"])
+              server.send_message(message)
       - name: Tell the alerts mailbox that the screen failed
         if: failure()
         env:
