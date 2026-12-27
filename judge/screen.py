@@ -176,7 +176,7 @@ def _one(settings, problems, submission, screener, judge):
         return "published", lines + [f"written as {paths[-1].stem}"], paths
 
     # ---- first rating
-    brief = problems[problem]["body"]
+    brief = rate.brief_text(problems, problems[problem])
     rating, reply, more = rate.rate(judge, settings, brief, body, submission.reference)
     flags |= more
     if rating["reject"]:

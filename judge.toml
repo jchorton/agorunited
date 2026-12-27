@@ -29,11 +29,12 @@ timeout_seconds = 1200
 # Set explicitly, never left to the model's default, because the amount of
 # thinking changes what a rating means. grok-4.7's own default is "high".
 reasoning_effort = "high"
-# What the thinking is expected to cost, in output tokens, on top of the
-# answer. Used for the spending guard before a call and for the estimate. It is
-# an assumption until a real run measures it: the ledger records what was
-# actually billed, so correct this from there.
-reasoning_tokens = 3000
+# What the thinking costs, in output tokens, on top of the answer. Used for the
+# spending guard before a call and for the estimate. MEASURED: the first real
+# recheck, on 2026-12-27, billed $0.1058 for a rating plus the short follow-up
+# call, which this figure reproduces within half a cent. Correct it again from
+# the ledger as more runs land.
+reasoning_tokens = 12000
 
 # The screen decides publication, not a band, so it may run on a cheaper model.
 # The judge's model must NOT be switched for cheapness: see "ceiling" below.
@@ -48,7 +49,11 @@ max_output_tokens = 400
 stream = true
 timeout_seconds = 1200
 reasoning_effort = "high"
-reasoning_tokens = 2000
+# NOT measured: no submission has been screened for real yet. Set between the
+# old guess and the measured figure for a rating, on the reasoning that
+# screening is the smaller judgement. Correct it from the ledger after the
+# first real screening run.
+reasoning_tokens = 6000
 
 # The second opinion. Left off until the owner turns it on: it needs a second
 # provider's key and its spending comes out of the same ceiling.
@@ -61,7 +66,7 @@ key_variable = "ANTHROPIC_API_KEY"
 temperature = 0
 max_output_tokens = 900
 timeout_seconds = 1200
-reasoning_tokens = 3000
+reasoning_tokens = 12000
 top_approaches = 5
 
 [spend]

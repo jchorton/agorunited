@@ -6,7 +6,53 @@ then the approach, and nothing else: not the submitter, not the model that
 wrote it, and not any earlier rating of it.
 """
 
+import re
+
 from judge import data
+
+
+def brief_text(problems, problem) -> str:
+    """The brief as the judge must see it: its header as well as its body, and
+    the conditions of a parent brief it refers to.
+
+    The first real rating showed why. The judge was given the body alone, so it
+    never saw the `parent:` line, could not apply the rubric's cap on a
+    dependency's impact, and flagged the brief as incomplete because the
+    conditions it names live on the parent. None of that was the brief's fault.
+    Only the parent's goal and conditions are included: enough to judge against,
+    and not a second whole brief to pay for.
+    """
+    lines = [f"PROBLEM {problem['id']}: {problem.get('title', '')}"]
+    if problem.get("field"):
+        lines.append(f"Field: {problem['field']}")
+    parent_id = problem.get("parent")
+    if parent_id:
+        parent = problems.get(parent_id)
+        lines.append(
+            f"PARENT PROBLEM: {parent_id}"
+            + (f" — {parent.get('title', '')}" if parent else "")
+            + ". This brief is a dependency of that one, so the impact band of any approach "
+              "here is capped at what solving the parent would be worth."
+        )
+    for dependency in [d.strip() for d in (problem.get("dependencies") or "").split(",") if d.strip()]:
+        lines.append(f"DEPENDENCY: {dependency}.")
+    text = "\n".join(lines) + "\n\n" + problem["body"].strip()
+    if parent_id and problems.get(parent_id):
+        inherited = _inherited(problems[parent_id])
+        if inherited:
+            text += (f"\n\n----- From the parent brief {parent_id}, because this brief refers to "
+                     f"its conditions -----\n\n{inherited}")
+    return text
+
+
+def _inherited(parent) -> str:
+    """The parent's goal and conditions for success, and nothing else."""
+    wanted = []
+    for heading in ("Goal", "Conditions for success"):
+        found = re.search(rf"^## {heading}\n(.*?)(?=\n## |\Z)", parent["body"], re.S | re.M)
+        if found:
+            wanted.append(f"## {heading}\n{found.group(1).rstrip()}")
+    return "\n\n".join(wanted)
 
 
 def judge_label(reply) -> str:

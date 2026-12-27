@@ -19,6 +19,9 @@ BRANCH = re.compile(r"[a-z0-9/_-]+")
 
 
 def git(repo: Path, *args, check=True):
+    """Run git in `repo`. Note that git reads any relative path argument from
+    the repository, not from the working directory, so callers pass absolute
+    paths."""
     done = subprocess.run(
         ["git", "-C", str(repo), *args],
         capture_output=True, text=True, check=False,
@@ -29,14 +32,22 @@ def git(repo: Path, *args, check=True):
 
 
 def changed(repo: Path, *paths) -> bool:
-    return bool(git(repo, "status", "--porcelain", "--", *[str(p) for p in paths]))
+    return bool(git(repo, "status", "--porcelain", "--",
+                    *[str(Path(p).resolve()) for p in paths]))
 
 
 def commit(repo: Path, message: str, paths, push_to=None) -> bool:
     """Commit the given paths. Returns whether there was anything to commit."""
-    # A directory that does not exist yet is not an error: a new install has no
-    # queue/ or decisions/ until the droplet or the first decision makes one.
-    paths = [str(p) for p in paths if Path(p).exists()]
+    # Absolute paths, always. `git -C <repo>` reads a relative path from the
+    # repository, not from where the job was started, so "../submissions/state"
+    # became "outside repository" and the spend ledger went uncommitted — which
+    # is the one thing that must never happen, because an unrecorded spend is
+    # invisible to the ceiling.
+    #
+    # A directory that does not exist yet is not an error either: a new install
+    # has no queue/ or decisions/ until the droplet or the first decision makes
+    # one.
+    paths = [str(Path(p).resolve()) for p in paths if Path(p).exists()]
     if not paths:
         return False
     git(repo, "add", "--", *paths)
