@@ -1,5 +1,5 @@
 # Belongs in the PRIVATE repository, as .github/workflows/backup-check.yml.
-# See INSTALL.md, step 4.
+# See INSTALL.md.
 #
 # A failed run sends one message to the alerts mailbox. GitHub also emails the
 # person who added this file, which still works if the mailbox does not.
