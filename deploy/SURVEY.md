@@ -61,7 +61,7 @@ it in the browser on your own computer. Then paste all of [survey-prompt.txt](su
 It asks before most commands. With a root login those questions are the real safeguard, because nothing
 else would stop a wrong command. Choose plain **Yes** each time, not "Yes, and don't ask again". Say no to
 anything that contains `systemctl` with `restart`, `reload`, `stop` or `disable`, or `apt install`,
-`certbot`, `rm`, or anything that changes DNS or mail. When the report is finished, type `/copy` to copy it.
+`certbot renew`, `rm`, or anything that changes DNS or mail. Reading a certbot file or log is fine. When the report is finished, type `/copy` to copy it.
 
 ## 3. Finish
 
