@@ -8,10 +8,10 @@ ceiling is enforced with.
 from judge import content, data, uniqueness
 from judge.spend import Ledger
 
-#: Output lengths seen in practice. The ceiling is enforced against
-#: max_output_tokens, which is the worst case; these are what a run typically
-#: costs, which is what the owner needs for planning.
-TYPICAL_OUTPUT = {"screen": 140, "uniqueness": 120, "rating": 420, "moved": 60}
+#: Visible answer lengths seen in practice. A reasoning model's thinking is
+#: billed as output on top of these, and judge.toml's reasoning_tokens is the
+#: assumption used here until a real run measures it.
+TYPICAL_ANSWER = {"screen": 140, "uniqueness": 120, "rating": 420, "moved": 60}
 
 
 def tokens(text: str) -> int:
@@ -47,13 +47,17 @@ def report(settings) -> str:
         f"Measured against {approach['id']} ({len(approach['body'].split()):,} words) on "
         f"{problem['id']} ({len(brief.split()):,} words) — the longest pair on the site.",
         "",
+        "Output includes the model's thinking, which is billed as output. The figure comes "
+        "from judge.toml's reasoning_tokens and is an assumption until a run measures it.",
+        "",
         f"{'call':<12}{'model':<16}{'in':>8}{'out':>7}{'cost':>10}",
     ]
     totals = {}
     for name, section, instructions, payload in calls:
         model = section["model"]
         input_tokens = tokens(instructions) + tokens(payload)
-        output = TYPICAL_OUTPUT[name]
+        thinking = int(section.get("reasoning_tokens", 0))
+        output = TYPICAL_ANSWER[name] + (thinking if name != "moved" else thinking // 4)
         cost = settings.cost(input_tokens, output, 0, model)
         totals[name] = cost
         lines.append(f"{name:<12}{model:<16}{input_tokens:>8,}{output:>7,}{cost:>10.4f}")

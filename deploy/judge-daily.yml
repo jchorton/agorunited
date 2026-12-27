@@ -18,12 +18,18 @@ on:
         description: Use the offline provider and commit nothing
         type: boolean
         default: false
+      check_only:
+        description: >-
+          Only check the plumbing — the key, the model, a tiny completion and
+          the repository token — and rate nothing. Costs a fraction of a cent.
+        type: boolean
+        default: false
 permissions:
   contents: write                 # the queue's own statuses, in this repository
 jobs:
   screen:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 120
     steps:
       - name: This repository, holding the queue and the ledger
         uses: actions/checkout@v5
@@ -53,6 +59,9 @@ jobs:
           GIT_COMMITTER_NAME: AgorUnited jobs
           GIT_COMMITTER_EMAIL: jobs@agorunited.invalid
         run: |
+          if [ "${{ inputs.check_only }}" = "true" ]; then
+            exec python3 -m judge check
+          fi
           python3 -m judge screen \
             --work ../submissions \
             --notice-file "$RUNNER_TEMP/notices.txt" \

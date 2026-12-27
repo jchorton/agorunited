@@ -128,22 +128,34 @@ Measured by `python3 -m judge estimate` against the longest approach and brief
 on the site, at xAI's list prices for `grok-4.7` as read on 2026-12-26
 ($2.00 per million input tokens, $6.00 per million output):
 
+A reasoning model's thinking is billed as output, and xAI's own documentation
+says it does not count against the answer's cap. So the output column below is
+the visible answer plus `reasoning_tokens` from `judge.toml`, which is an
+assumption — 3,000 tokens for a rating — until a real run measures it. The
+earlier figures in this file assumed no thinking at all and were about three
+times too low.
+
 | What | Tokens in | Tokens out | Cost |
 |---|---|---|---|
-| Screen | 2,945 | 140 | $0.0067 |
-| Uniqueness check | 2,919 | 120 | $0.0066 |
-| First rating | 3,519 | 420 | $0.0096 |
-| "Why did the bands move?" | 469 | 60 | $0.0013 |
+| Screen | 2,945 | 2,140 | $0.0187 |
+| Uniqueness check | 2,600 | 2,120 | $0.0179 |
+| First rating | 3,519 | 3,420 | $0.0276 |
+| "Why did the bands move?" | 469 | 810 | $0.0058 |
 
-- Screened and rejected or held: **$0.0067**
-- Screened, checked and rated: **$0.0228**
-- One monthly recheck of one approach: **$0.0109**
+- Screened and rejected or held: **$0.019**
+- Screened, checked and rated: **$0.064**
+- One monthly recheck of one approach: **$0.033**
 
-So $25 a month is of the order of a thousand published submissions, or two
-thousand rechecks, or any mix. The $7 of credit on the owner's existing xAI
-account covers about 300 published submissions. At the site's likely pace the
-cost is dominated by nothing at all: with four problems and five approaches, a
-full monthly recheck costs about six cents.
+So $25 a month is of the order of 390 published submissions or 750 rechecks, and
+the $7 of credit on the owner's xAI account covers about 110 published
+submissions. A full monthly recheck of the site as it stands costs about 17
+cents.
+
+The ledger records what was actually billed, including the thinking, so correct
+`reasoning_tokens` from the first real runs and run `estimate` again. A call
+that timed out is charged at its worst case and marked as an estimate, because
+the provider may have served and billed it while the job never learned the
+outcome; the real figure is on the invoice.
 
 Run `estimate` again after changing a model, a price or a prompt. The figures
 come from the same arithmetic the ceiling is enforced with, so they cannot
@@ -199,6 +211,30 @@ repository as `.github/workflows/`. They need four secrets there:
   `jchorton/agorunited`, and nothing else.
 - `SMTP_HOST`, `ALERTS_ADDRESS`, `ALERTS_PASSWORD` — already there for the
   backup alarm; reused so a failed run reaches the alerts mailbox.
+
+### When something does not work
+
+    python3 -m judge check
+
+Six steps, each with its HTTP status and its timing, and it costs a fraction of
+a cent: is the key in the environment, does api.x.ai answer at all, is the key
+accepted, is the configured model available to that key, does a tiny completion
+come back, and can the repository token read the public repository with the
+access a pull request needs. The key is never printed. Nothing is created. Both
+workflows have a **check_only** option that runs this and nothing else, so one
+run says which part is broken.
+
+### Why a rating is allowed twenty minutes
+
+grok-4.7 is a reasoning model: it thinks before it says anything, xAI advises a
+client timeout of at least 900 seconds and 1,800 for long runs, and advises
+streaming. The adapter streams by default, `timeout_seconds` is 1,200, and the
+workflows allow the job two hours (daily) and five (monthly). A rating that
+takes fifteen minutes is not a fault.
+
+`reasoning_effort` is set explicitly in `judge.toml`, at grok-4.7's own default
+of `high`. It is deliberately not lowered: how much the judge thinks changes
+what a rating means, and the rubric forbids degrading the judge to save money.
 
 ### Proving a new install
 
