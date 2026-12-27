@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 
 import build
 from intake import receiver
-from intake.fields import APPROACH, FORMS, PROBLEM, TRAP
+from intake.fields import APPROACH, FORMS, PROBLEM, PROPOSAL, TRAP
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -44,7 +44,7 @@ class Intake(unittest.TestCase):
     def files(self, folder="queue"):
         return sorted((receiver.DATA / folder).iterdir())
 
-    def test_both_kinds_are_stored_in_the_content_format(self):
+    def test_every_kind_are_stored_in_the_content_format(self):
         for kind in FORMS:
             status, reply = self.send(filled(kind))
             self.assertEqual(status, 201, reply)
@@ -139,10 +139,11 @@ class Intake(unittest.TestCase):
 class Pages(unittest.TestCase):
     def test_form_headings_match_the_templates(self):
         for fields, name in ((APPROACH, "submission-template.txt"),
-                             (PROBLEM, "problem-template.txt")):
+                             (PROBLEM, "problem-template.txt"),
+                             (PROPOSAL, "proposal-template.txt")):
             text = (ROOT / "content" / name).read_text()
             headings = [re.split(r"\s{3,}", line)[0].lower()
-                        for line in text.splitlines() if re.match(r"[A-Z]", line)]
+                        for line in text.splitlines() if re.match(r"[A-Z]", line) and not line.startswith("DECISION")]
             sections = list(dict.fromkeys(f.section.lower() for f in fields))
             self.assertEqual(sections, headings)
 

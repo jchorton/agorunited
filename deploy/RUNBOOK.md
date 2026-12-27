@@ -92,8 +92,8 @@ Keep it that way.
 
 ## 6. Prepare the switch
 
-The pages still say they are a preview. Publish a change removing the "This is a preview" box from the
-About page in `build.py` and the sample markers, pull it, then:
+Some approaches are marked as samples written for the preview. Ask the owner whether to keep them, and
+publish that change first. Then:
 
     cd /opt/agorunited && git pull && python3 build.py
     mkdir -p /var/www/agorunited && rsync -r --delete site/ /var/www/agorunited/
@@ -112,11 +112,11 @@ Copy the site's nginx file to root's home folder, outside `/etc/nginx`. In the o
     nginx -t && systemctl reload nginx
     certbot renew --dry-run
 
-Send one test submission of each kind through the site, one of them with an email address. Check that:
+Send one test submission of each of the three kinds through the site, one of them with an email address. Check that:
 
 - each appears in `/var/lib/agorunited/queue`
 - the address is only in `/var/lib/agorunited/contacts`
-- both reach the private repository after `runuser -u agorunited-backup -- /opt/agorunited/deploy/backup.sh`
+- all of them reach the private repository after `runuser -u agorunited-backup -- /opt/agorunited/deploy/backup.sh`
 
 Then delete the test files.
 
