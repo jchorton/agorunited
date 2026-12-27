@@ -2,6 +2,7 @@
 
     python3 -m judge screen            the daily screening run
     python3 -m judge recheck           the monthly recheck
+    python3 -m judge check             is the key, the model and the token working?
     python3 -m judge estimate          what a submission costs, no API call
     python3 -m judge spend             what has been spent this month
 
@@ -82,7 +83,7 @@ def _finish(settings, args, job, report, written, queue_paths, extra_body="", fa
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="judge", description=__doc__)
-    parser.add_argument("job", choices=("screen", "recheck", "estimate", "spend"))
+    parser.add_argument("job", choices=("screen", "recheck", "estimate", "spend", "check"))
     parser.add_argument("--config")
     parser.add_argument("--work")
     parser.add_argument("--provider")
@@ -117,6 +118,12 @@ def main(argv=None):
                            recheck.body_for_pull_request(report, written, alert),
                            failures=failures)
             return code or (3 if alert else 0)
+        if args.job == "check":
+            from judge import check
+            report, passed = check.run(settings)
+            for line in report:
+                print(line)
+            return 0 if passed else 2
         if args.job == "spend":
             print(Ledger(settings).summary())
             return 0

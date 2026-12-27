@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import tempfile
 import unittest
@@ -7,9 +8,9 @@ from pathlib import Path
 import build
 from intake import receiver
 from intake.fields import FORMS
-from judge import config, content, data, estimate, recheck, screen, submissions, uniqueness
+from judge import check, config, content, data, estimate, recheck, screen, submissions, uniqueness
 from judge.spend import Caller, Ledger, Paused
-from judge.providers import load as load_provider
+from judge.providers import ProviderError, load as load_provider
 from judge.providers.offline import Adapter as Offline
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -378,6 +379,55 @@ class Recheck(Workspace):
         report, written, alert, failures = recheck.run(settings, month="2027-01")
         self.assertIn("ALERT FOR THE OWNER", alert or "")
         self.assertIn("do not lower the judge", alert)
+
+
+class Spending2(Workspace):
+    def test_a_call_that_times_out_is_charged_at_its_worst_case(self):
+        """A request that timed out may have been served and billed. Charging
+        nothing would let a run of failures walk past the ceiling."""
+        class Dead:
+            def complete(self, instructions, data, max_output_tokens):
+                raise ProviderError("the read operation timed out")
+
+        settings = self.settings()
+        ledger = Ledger(settings)
+        caller = Caller(Dead(), ledger, "test", 900, "grok-4.7", reasoning_tokens=3000)
+        with self.assertRaises(ProviderError):
+            caller.ask("instructions", "data", "rating", "APPR-0004-a")
+        self.assertEqual(len(ledger.lines), 1)
+        self.assertEqual(ledger.lines[0]["outcome"], "unknown")
+        self.assertTrue(ledger.lines[0]["cost_is_an_estimate"])
+        self.assertGreater(ledger.spent(), 0)
+        self.assertIn("worst case", ledger.summary())
+
+    def test_the_guard_counts_the_thinking_as_output(self):
+        settings = self.settings()
+        ledger = Ledger(settings)
+        without = ledger.estimate("i", "d", 900, "grok-4.7", 0)
+        with_thinking = ledger.estimate("i", "d", 900, "grok-4.7", 3000)
+        self.assertAlmostEqual(with_thinking - without, 3000 * 6.00 / 1_000_000)
+
+
+class Checking(Workspace):
+    def test_the_check_reports_a_missing_key_without_printing_anything(self):
+        settings = self.settings()
+        settings.data["judge"]["key_variable"] = "DEFINITELY_NOT_SET_12345"
+        report, passed = check.run(settings)
+        text = "\n".join(report)
+        self.assertFalse(passed)
+        self.assertIn("DEFINITELY_NOT_SET_12345 is set", text)
+        self.assertIn("EMPTY", text)
+
+    def test_the_check_never_prints_the_key(self):
+        settings = self.settings()
+        settings.data["judge"]["key_variable"] = "JUDGE_TEST_KEY"
+        os.environ["JUDGE_TEST_KEY"] = "xai-secret-value-abcdef"
+        self.addCleanup(os.environ.pop, "JUDGE_TEST_KEY", None)
+        report, passed = check.run(settings)
+        text = "\n".join(report)
+        self.assertNotIn("xai-secret-value-abcdef", text)
+        self.assertNotIn("abcdef", text)
+        self.assertIn("never printed", text)
 
 
 class Swapping(Workspace):

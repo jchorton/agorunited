@@ -63,18 +63,50 @@ class Ledger:
 
     # ------------------------------------------------------------ spending
 
-    def estimate(self, instructions: str, data: str, max_output_tokens: int, model: str) -> float:
+    def estimate(self, instructions: str, data: str, max_output_tokens: int, model: str,
+                 reasoning_tokens: int = 0) -> float:
         """The most one call could cost: every input token at full price, every
-        output token the model is allowed. Four characters to a token is the
-        usual rough rule and it errs high on prose, which is the safe direction
-        for a ceiling."""
+        output token the model is allowed, plus the thinking expected of a
+        reasoning model, which xAI bills as output and does not count against
+        the answer's cap. Four characters to a token is the usual rough rule and
+        it errs high on prose, which is the safe direction for a ceiling."""
         input_tokens = (len(instructions) + len(data)) // 4 + 16
-        return self.settings.cost(input_tokens, max_output_tokens, 0, model)
+        return self.settings.cost(input_tokens, max_output_tokens + reasoning_tokens, 0, model)
 
     def afford(self, estimated: float) -> None:
         reserve = float(self.spend.get("reserve", 0))
         if self.spent() + estimated + reserve > self.ceiling():
             raise Paused(self.spent(), self.ceiling(), estimated)
+
+    def record_unknown(self, job: str, purpose: str, estimated: float, model: str,
+                       subject: str, reason: str) -> float:
+        """Charge a call whose outcome the job never learned.
+
+        A request that timed out may have been served and billed in full: the
+        provider knows and the job does not. Leaving it at nothing would let a
+        run of failures walk past the ceiling, so it is charged at the worst
+        case it was checked against and marked as an estimate. The real figure
+        is on the provider's own invoice.
+        """
+        line = {
+            "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "month": self.month,
+            "job": job,
+            "purpose": purpose,
+            "subject": subject,
+            "model": model,
+            "outcome": "unknown",
+            "cost": round(estimated, 6),
+            "cost_is_an_estimate": True,
+            "reason": reason[:300],
+        }
+        self.lines.append(line)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.path, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(line) + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        return estimated
 
     def record(self, job: str, purpose: str, reply, subject: str = "", asked_for=None) -> float:
         """Append one call to the ledger and return what it cost.
@@ -113,9 +145,12 @@ class Ledger:
 
     def summary(self) -> str:
         spent, ceiling = self.spent(), self.ceiling()
-        calls = sum(1 for line in self.lines if str(line.get("month")) == self.month)
-        return (f"{self.month}: ${spent:.2f} of ${ceiling:.2f} spent over {calls} calls, "
-                f"${max(ceiling - spent, 0):.2f} left.")
+        mine = [line for line in self.lines if str(line.get("month")) == self.month]
+        unknown = sum(1 for line in mine if line.get("outcome") == "unknown")
+        note = (f" {unknown} of them timed out or failed and are charged at their worst case, "
+                "so the real figure is lower." if unknown else "")
+        return (f"{self.month}: ${spent:.2f} of ${ceiling:.2f} spent over {len(mine)} calls, "
+                f"${max(ceiling - spent, 0):.2f} left.{note}")
 
 
 class Caller:
@@ -125,18 +160,28 @@ class Caller:
     the ceiling first and written down afterwards.
     """
 
-    def __init__(self, adapter, ledger: Ledger, job: str, max_output_tokens: int, model: str):
+    def __init__(self, adapter, ledger: Ledger, job: str, max_output_tokens: int, model: str,
+                 reasoning_tokens: int = 0):
         self.adapter, self.ledger, self.job = adapter, ledger, job
         self.settings = ledger.settings
         self.max_output_tokens, self.model = max_output_tokens, model
+        self.reasoning_tokens = reasoning_tokens
         self.cost = 0.0
         self.mismatches = set()
 
     def ask(self, instructions: str, data: str, purpose: str, subject: str = ""):
-        self.ledger.afford(
-            self.ledger.estimate(instructions, data, self.max_output_tokens, self.model)
-        )
-        reply = self.adapter.complete(instructions, data, self.max_output_tokens)
+        worst_case = self.ledger.estimate(instructions, data, self.max_output_tokens,
+                                          self.model, self.reasoning_tokens)
+        self.ledger.afford(worst_case)
+        try:
+            reply = self.adapter.complete(instructions, data, self.max_output_tokens)
+        except Exception as error:
+            # The provider may have served and billed this. Charge it rather
+            # than pretend it was free; the run fails either way.
+            if self.ledger.spend.get("charge_unknown_calls", True):
+                self.cost += self.ledger.record_unknown(
+                    self.job, purpose, worst_case, self.model, subject, str(error))
+            raise
         self.cost += self.ledger.record(self.job, purpose, reply, subject, asked_for=self.model)
         if self.settings_mismatch(reply):
             self.mismatches.add(reply.model)

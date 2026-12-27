@@ -55,7 +55,7 @@ def order(problems, pending):
 def _caller(settings, section, ledger, job):
     config = settings.section(section)
     return Caller(load_provider(config), ledger, job, config.get("max_output_tokens", 900),
-                  config["model"])
+                  config["model"], config.get("reasoning_tokens", 0))
 
 
 def run(settings, limit=None, month=None, force=False):

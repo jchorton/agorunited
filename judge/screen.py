@@ -19,7 +19,7 @@ from judge.spend import Caller, Ledger, Paused
 def _caller(settings, section, ledger, job):
     config = settings.section(section)
     return Caller(load_provider(config), ledger, job, config.get("max_output_tokens", 800),
-                  config["model"])
+                  config["model"], config.get("reasoning_tokens", 0))
 
 
 def problem_index(problems):

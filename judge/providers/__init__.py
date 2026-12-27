@@ -104,3 +104,38 @@ def post_json(url: str, headers: dict, payload: dict, timeout: int) -> dict:
         raise ProviderError(f"{url} answered {error.code}: {detail}") from error
     except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as error:
         raise ProviderError(f"{url} could not be reached or read: {error}") from error
+
+
+def post_stream(url: str, headers: dict, payload: dict, timeout: int):
+    """POST and read a server-sent event stream, yielding each parsed frame.
+
+    A reasoning model can think for minutes before it says anything, and a
+    request that sends nothing back is indistinguishable from a dead one: that
+    is what timed out on the owner's first real run. Streaming keeps bytes
+    moving, so the timeout measures a stalled connection rather than a model
+    taking its time.
+    """
+    body = json.dumps({**payload, "stream": True}).encode("utf-8")
+    request = urllib.request.Request(url, data=body, method="POST")
+    for field, value in {"Content-Type": "application/json", "Accept": "text/event-stream",
+                         **headers}.items():
+        request.add_header(field, value)
+    opener = urllib.request.build_opener(urllib.request.HTTPSHandler)
+    try:
+        with opener.open(request, timeout=timeout) as response:
+            for raw in response:
+                line = raw.decode("utf-8", "replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if data == "[DONE]":
+                    return
+                try:
+                    yield json.loads(data)
+                except json.JSONDecodeError as error:
+                    raise ProviderError(f"{url} sent a frame that is not JSON: {error}") from error
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", "replace")[:500]
+        raise ProviderError(f"{url} answered {error.code}: {detail}") from error
+    except (urllib.error.URLError, TimeoutError) as error:
+        raise ProviderError(f"{url} could not be reached or read: {error}") from error
