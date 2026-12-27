@@ -21,14 +21,20 @@ from typing import NamedTuple
 
 
 class Reply(NamedTuple):
-    """One answer from a model. Token counts come from the provider where it
-    reports them, because the spend ledger must not guess what it can read."""
+    """One answer from a model.
+
+    Token counts come from the provider where it reports them, because the
+    spend ledger must not guess what it can read. `billed_usd` is the exact
+    charge where the provider states it — xAI returns one per request — and the
+    ledger prefers it to its own arithmetic over the price table.
+    """
 
     text: str
     input_tokens: int
     output_tokens: int
     cached_input_tokens: int
     model: str
+    billed_usd: float = None
 
 
 class ProviderError(RuntimeError):

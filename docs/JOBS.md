@@ -151,7 +151,10 @@ the $7 of credit on the owner's xAI account covers about 110 published
 submissions. A full monthly recheck of the site as it stands costs about 17
 cents.
 
-The ledger records what was actually billed, including the thinking, so correct
+Every xAI answer carries `usage.cost_in_usd_ticks`, the exact charge for that
+request at 10^10 ticks to the dollar. The ledger uses that figure in place of
+its own arithmetic whenever a provider states it, and the line says so, so the
+price table matters only for the guard before a call. Correct
 `reasoning_tokens` from the first real runs and run `estimate` again. A call
 that timed out is charged at its worst case and marked as an estimate, because
 the provider may have served and billed it while the job never learned the
@@ -211,6 +214,22 @@ repository as `.github/workflows/`. They need four secrets there:
   `jchorton/agorunited`, and nothing else.
 - `SMTP_HOST`, `ALERTS_ADDRESS`, `ALERTS_PASSWORD` — already there for the
   backup alarm; reused so a failed run reaches the alerts mailbox.
+
+### The address
+
+xAI's API is at `https://api.grok.com/v1`. The old `api.x.ai` host answers 404
+on every path, which is what the first real run hit — not a bad key, not a bad
+model name. The address is `base_url` in `judge.toml`, read by the adapter and
+by the check, so moving again is one line and no code change.
+
+`api = "responses"` uses xAI's current API. Its Chat Completions endpoint is
+marked deprecated — "legacy endpoint, limited updates", documented as
+delivering worse results — and `api = "chat"` still speaks it, as a way back if
+the newer one disagrees with us.
+
+Nothing is stored on xAI's side: the job sends `store: false`, because a
+submission is not ours to leave lying about and no call of ours continues
+another.
 
 ### When something does not work
 
