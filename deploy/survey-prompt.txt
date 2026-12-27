@@ -55,7 +55,7 @@ E. What the new site will need. Report each as ready, missing or in conflict.
 - git, rsync, curl, cron, flock, logger and runuser are present, and the cron service is running.
 - /usr/bin/gunicorn: present or not, and the version `apt-cache policy gunicorn` would install. Does the old site use its own copy of gunicorn or the system's? Is there already a service called gunicorn?
 - Nothing listens on port 8011.
-- These names are free: users and groups agorunited-intake and agorunited-backup; /opt/agorunited; /var/www/agorunited; /var/lib/agorunited; /var/lib/agorunited-backup; /etc/systemd/system/agorunited-intake.service; /etc/cron.d/agorunited-backup; /etc/nginx/conf.d/agorunited-limits.conf; /etc/nginx/snippets/agorunited-site.conf.
+- These names are free: users and groups agorunited-intake and agorunited-backup; /opt/agorunited; /var/www/agorunited; /var/lib/agorunited; /var/lib/agorunited-backup; /etc/systemd/system/agorunited-intake.service; /etc/cron.d/agorunited-backup; /etc/nginx/conf.d/agorunited-submit-limits.conf; /etc/nginx/snippets/agorunited-site.conf.
 - /etc/nginx/nginx.conf includes /etc/nginx/conf.d/*.conf inside its http block, and /etc/nginx/snippets exists.
 - The nginx worker user will be able to read /var/www/agorunited.
 - The server can reach github.com on ports 22 and 443, and api.github.com on 443. Test the connection only, for example `timeout 5 bash -c '</dev/tcp/github.com/22'`. Do not log in.
