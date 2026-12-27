@@ -92,16 +92,17 @@ guard() {
         ufw allow "$port/tcp" >/dev/null
     done
     ufw --force enable
-    # Close root and password logins, but only once an ordinary user has a key.
+    # Close password logins, but only once an ordinary user has a key. Root can still
+    # log in with a key, as a way back in if the ordinary account breaks.
     local home=""
     [ "${SUDO_USER:-root}" = root ] || home=$(getent passwd "$SUDO_USER" | cut -d: -f6)
     if [ -n "$home" ] && [ -s "$home/.ssh/authorized_keys" ]; then
-        printf 'PermitRootLogin no\nPasswordAuthentication no\n' > /etc/ssh/sshd_config.d/01-agorunited.conf
+        printf 'PermitRootLogin prohibit-password\nPasswordAuthentication no\n' > /etc/ssh/sshd_config.d/01-agorunited.conf
         sshd -t || { rm /etc/ssh/sshd_config.d/01-agorunited.conf; stop "sshd refused its settings."; }
         systemctl try-reload-or-restart ssh
-        echo "From now on only $SUDO_USER can log in, with the SSH key."
+        echo "From now on logging in needs an SSH key. Passwords are refused."
     else
-        echo "Root and password logins were left as they are: no ordinary user with an SSH key ran this."
+        echo "Password logins were left as they are: no ordinary user with an SSH key ran this."
     fi
 }
 

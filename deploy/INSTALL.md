@@ -31,8 +31,8 @@ The script:
 2. makes the private folders and starts the form's service. It uses two users, so that a hole in the form
    does not give away the backup key.
 3. builds the pages and puts them online
-4. leaves only the login port, 80 and 443 open, and turns off root and password logins if the user running
-   it has an SSH key
+4. leaves only the login port, 80 and 443 open, and refuses password logins if the user running it has
+   an SSH key. Root can still log in with a key.
 5. gets an https certificate. Certbot asks you to accept its terms.
 6. makes a key for the backup and waits while you add it to the private repository
 7. checks everything and prints `ok` or `PROBLEM` for each part
