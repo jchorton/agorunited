@@ -92,9 +92,6 @@ Keep it that way.
 
 ## 6. Prepare the switch
 
-The pages still say they are a preview. Publish a change removing the "This is a preview" box from the
-About page in `build.py` and the sample markers, pull it, then:
-
     cd /opt/agorunited && git pull && python3 build.py
     mkdir -p /var/www/agorunited && rsync -r --delete site/ /var/www/agorunited/
     cp deploy/nginx-limits.conf /etc/nginx/conf.d/agorunited-limits.conf
@@ -112,11 +109,11 @@ Copy the site's nginx file to root's home folder, outside `/etc/nginx`. In the o
     nginx -t && systemctl reload nginx
     certbot renew --dry-run
 
-Send one test submission of each kind through the site, one of them with an email address. Check that:
+Send one test submission of each of the three kinds through the site, one of them with an email address. Check that:
 
 - each appears in `/var/lib/agorunited/queue`
 - the address is only in `/var/lib/agorunited/contacts`
-- both reach the private repository after `runuser -u agorunited-backup -- /opt/agorunited/deploy/backup.sh`
+- all of them reach the private repository after `runuser -u agorunited-backup -- /opt/agorunited/deploy/backup.sh`
 
 Then delete the test files.
 
@@ -153,7 +150,8 @@ the server's copy in `/var/lib/agorunited-backup/clone` with a new clone.
 
 ## Known gaps
 
-- Nothing screens the queue yet. Submissions wait until that is built.
+- The screening job in `docs/JOBS.md` takes approaches and problems. It skips change proposals, which
+  stay in the queue marked `kind: proposal` until someone reads them there.
 - Someone who took over the whole server could overwrite the backup, because the key can write.
   DigitalOcean's own backups are the second copy.
 - They could also use that key to change the alarm and read the alerts mailbox's password. That is why

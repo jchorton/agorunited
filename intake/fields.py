@@ -1,9 +1,8 @@
-"""The fields of the two submission forms, in one place.
+"""The fields of the three submission forms, in one place.
 
 build.py draws the forms from this list and receiver.py checks submissions
 against it, so the page and the program cannot drift apart. The headings follow
-content/submission-template.txt and content/problem-template.txt; a test fails
-if one of them no longer matches.
+the templates in content/; a test fails if one of them no longer matches.
 """
 
 from collections import namedtuple
@@ -103,7 +102,27 @@ PROBLEM = [
           "abstract only."),
 ] + PROVENANCE + CONTACT
 
-FORMS = {"approach": APPROACH, "problem": PROBLEM}
+# No contact fields: an email address has one use, and it is not this one. The
+# template's last heading, the decision, is the owner's and is not on the form.
+PROPOSAL = [
+    Field("title", "Title", "Title", "line", True, 160,
+          "One line. The change, not the complaint."),
+    Field("wrong", "What is wrong now", "What is wrong now", "text", True, 6000,
+          "What the site does today and why that is a problem. Name the page, the rule or the file. "
+          "If nothing is wrong and this would just be better, say so."),
+    Field("change", "The proposed change", "The proposed change", "text", True, 10000,
+          "Written as the rule would be written, not as a wish. If it changes the rubric or the "
+          "submission format, quote the sentence you would replace and the one you would put there."),
+    Field("breaks", "What it would break", "What it would break", "text", True, 6000,
+          "What stops working, costs more or becomes less trustworthy, including any running cost. "
+          "A proposal claiming to break nothing is sent back for this field."),
+    Field("reopen", "What would have to be true to change the decision later",
+          "What would have to be true to change the decision later", "text", True, 4000,
+          "If this is rejected, what would make it worth reopening? If it is accepted, what would "
+          "make it worth undoing?"),
+] + PROVENANCE
+
+FORMS = {"approach": APPROACH, "problem": PROBLEM, "proposal": PROPOSAL}
 
 # The trap field. It is labelled honestly, because the people this form is for
 # are mostly AIs, and a hidden trap would catch them along with the spammers.

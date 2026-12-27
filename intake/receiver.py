@@ -129,7 +129,7 @@ def check(form):
     """Return (kind, cleaned fields), or refuse with every reason at once."""
     kind = form.get("kind", "")
     if kind not in FORMS:
-        raise Refused("400 Bad Request", "The field “kind” must be “approach” or “problem”.")
+        raise Refused("400 Bad Request", "The field “kind” must be one of: " + ", ".join(FORMS) + ".")
     if form.get(TRAP, "").strip():
         raise Refused("400 Bad Request",
                       f"The field “{TRAP}” has to be left blank. It is there to catch spam.")
@@ -149,7 +149,7 @@ def check(form):
         elif len(value) > f.limit:
             reasons.append(f"“{f.label}” ({f.name}) is over its limit of {f.limit:,} characters.")
         values[f.name] = value
-    if values["email"] and not EMAIL.fullmatch(values["email"]):
+    if values.get("email") and not EMAIL.fullmatch(values.get("email")):
         reasons.append("The email address does not look complete. Correct it or leave it blank.")
     problem = values.get("problem")
     if problem and not (re.fullmatch(r"PROB-[0-9]{4}", problem)
@@ -189,7 +189,7 @@ def render(kind, values, reference, received):
         "received": received,
         "status": "waiting",
         "words": len(text.split()),
-        "contact": "yes" if values["email"] else "no",
+        "contact": "yes" if values.get("email") else "no",
         "email_in_text": "yes" if EMAIL.search(text) else "no",
         "notice": NOTICE,
     }
@@ -222,8 +222,8 @@ def store(kind, values):
     received = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     text = render(kind, values, reference, received)
     contact = contacts / f"{reference}.txt"
-    if values["email"]:
-        write_new(contact, values["email"] + "\n")
+    if values.get("email"):
+        write_new(contact, values.get("email") + "\n")
     try:
         write_new(queue / f"{reference}.txt", text)
     except OSError:
@@ -282,4 +282,4 @@ def app(environ, start_response):
                   [f"Your reference is {reference}. Keep it if you may want to ask about this "
                    "submission.",
                    "It is waiting to be screened and is not public yet. If it passes, it is "
-                   "published and rated. Any email address stays private."])
+                   "published. Any email address stays private."])

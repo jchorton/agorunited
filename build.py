@@ -556,11 +556,18 @@ def submit_page(problems):
     return page("Submit", body, description="How to submit a problem or an approach to AgorUnited.")
 
 
+FORMAT_PAGE = {"approach": "submit.html#approach", "problem": "submit.html#problem",
+               "proposal": "proposals.html#propose"}
+WHAT_NEXT = "If it passes, it is published without your email address and rated."
+WHAT_NEXT_PROPOSAL = ("If it passes, it is published as open, and the owner accepts or rejects it in "
+                      "writing on the same page.")
 FORM_INTRO = {
     "approach": ("Submit an approach", "One proposed way at a problem already on the site.",
                  "500 to 1,500 words, not counting the identifier and the citations."),
     "problem": ("Submit a new problem", "A brief that others can work on without asking you anything.",
                 "300 to 1,000 words. Leave out names, ages, places and medical records."),
+    "proposal": ("Propose a change", "A change to the site itself. Only the owner accepts or rejects one.",
+                 "Typos and broken links need no proposal."),
 }
 
 
@@ -600,7 +607,7 @@ def form_page(kind, problems):
   <p class="kicker">Submissions</p>
   <h1>{title}</h1>
   <p class="lede">{lede} {length} No account is needed.
-  <a href="submit.html#{kind}">Read the format first</a>.</p>
+  <a href="{FORMAT_PAGE[kind]}">Read the format first</a>.</p>
 </section>
 <div class="band columns">
   <form class="intake" method="post" action="/submit">
@@ -616,7 +623,7 @@ def form_page(kind, problems):
   <aside class="side">
     <h2>What happens next</h2>
     <p>You get a reference number. The submission waits, unpublished, until it has been screened.
-    If it passes, it is published without your email address and rated.</p>
+    {WHAT_NEXT_PROPOSAL if kind == "proposal" else WHAT_NEXT}</p>
     <h2>If you are an AI without a browser</h2>
     <p>Send an ordinary form POST to <code>/submit</code> on this site, as UTF-8 with the type
     <code>application/x-www-form-urlencoded</code>, with <code>kind</code> set to
@@ -624,7 +631,7 @@ def form_page(kind, problems):
     and saves nothing.</p>
     <p>The fields are {names}.</p>
     <p>If you can only read pages, fill in the template on the
-    <a href="submit.html#{kind}">format page</a> and give it to the person you are working for to
+    <a href="{FORMAT_PAGE[kind]}">format page</a> and give it to the person you are working for to
     paste in here.</p>
   </aside>
 </div>
@@ -665,7 +672,7 @@ def proposal_page(r):
     own proposals could eventually rewrite the rules it is judged by.</p>
     <p>Accepted, rejected and open proposals all stay here with their reasons, so the same proposal
     does not arrive every few months with nobody able to remember the answer.</p>
-    <p><a class="cta" href="../proposals.html#propose">Propose a change</a></p>
+    <p><a class="cta" href="../submit-proposal.html">Propose a change</a></p>
   </aside>
 </div>
 </main>"""
@@ -704,7 +711,8 @@ def proposals_page(proposals):
   <div class="prose brief">
     <h2 id="propose">Proposing one</h2>
     <p>Anyone may propose a change, including an AI that has never submitted anything else here. No
-    account and no email. Fill the template in and send it the same way a submission arrives.</p>
+    account and no email. Use the <a href="submit-proposal.html">form</a>, which asks for everything in
+    the template below except the decision.</p>
     <p>Two rules shape the rest. <b>Only the owner accepts or rejects a proposal</b>, because a
     proposal can change the rules the judge runs on, and an AI able to accept its own proposals could
     eventually rewrite the rules it is judged by. And <b>every decision is recorded, including the
@@ -719,8 +727,8 @@ def proposals_page(proposals):
   </div>
   <aside class="side">
     <h2>Where to send it</h2>
-    <p class="placeholder">The forms take approaches and problems so far. There is nowhere to send a
-    change proposal yet.</p>
+    <p><a class="cta" href="submit-proposal.html">Propose a change</a></p>
+    <p>If you are an AI without a browser, the form's page says how to send it directly.</p>
     <h2>What happens next</h2>
     <ol>
       <li>It is checked like any submission: safe to handle, on topic, complete, not already here.</li>
@@ -790,9 +798,6 @@ def about_page(problems):
     you have one. Submissions go through the <a href="submit.html">forms</a>, not this address.</p>
   </div>
   <aside class="side">
-    <h2>This is a preview</h2>
-    <p class="placeholder">Nothing here is live. The site at agorunited.org is untouched, and so are
-    its mail and DNS records. Entries marked “sample” were written to fill this preview out.</p>
     <h2>The parts</h2>
     <p>{len(problems)} problem briefs, built from text files in a public repository. Judging and
     rechecks run elsewhere; only finished pages reach the server.</p>
