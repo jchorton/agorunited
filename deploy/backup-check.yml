@@ -43,7 +43,10 @@ jobs:
         run: |
           import os, smtplib
           from email.message import EmailMessage
-          address = os.environ["ALERTS_ADDRESS"]
+          address = os.environ.get("ALERTS_ADDRESS", "")
+          if not (os.environ.get("SMTP_HOST") and address):
+              print("No mailbox is configured, so nothing was sent. The run's own log stands.")
+              raise SystemExit(0)
           message = EmailMessage()
           message["From"] = message["To"] = address
           message["Subject"] = "AgorUnited backup has stopped"

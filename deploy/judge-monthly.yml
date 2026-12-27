@@ -28,15 +28,15 @@ jobs:
     outputs:
       alert: ${{ steps.run.outcome }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           path: submissions
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           repository: jchorton/agorunited
           path: agorunited
-          token: ${{ secrets.SITE_REPO_TOKEN }}
-      - uses: actions/setup-python@v5
+          token: ${{ secrets.SITE_REPO_TOKEN || github.token }}
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Recheck
@@ -47,9 +47,11 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # only if the second opinion is on
           GH_TOKEN: ${{ secrets.SITE_REPO_TOKEN }}
           GIT_AUTHOR_NAME: AgorUnited jobs
-          GIT_AUTHOR_EMAIL: ${{ secrets.ALERTS_ADDRESS }}
+          # A reserved, non-routable address. The alerts mailbox must never be
+          # written into the public repository, and a commit author is public.
+          GIT_AUTHOR_EMAIL: jobs@agorunited.invalid
           GIT_COMMITTER_NAME: AgorUnited jobs
-          GIT_COMMITTER_EMAIL: ${{ secrets.ALERTS_ADDRESS }}
+          GIT_COMMITTER_EMAIL: jobs@agorunited.invalid
         run: |
           python3 -m judge recheck \
             --work ../submissions \
@@ -66,7 +68,10 @@ jobs:
         run: |
           import os, smtplib
           from email.message import EmailMessage
-          address = os.environ["ALERTS_ADDRESS"]
+          address = os.environ.get("ALERTS_ADDRESS", "")
+          if not (os.environ.get("SMTP_HOST") and address):
+              print("No mailbox is configured, so nothing was sent. The run's own log stands.")
+              raise SystemExit(0)
           message = EmailMessage()
           message["From"] = message["To"] = address
           message["Subject"] = "AgorUnited recheck needs the owner"

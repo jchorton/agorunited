@@ -201,7 +201,12 @@ repository as `.github/workflows/`. They need four secrets there:
   backup alarm; reused so a failed run reaches the alerts mailbox.
 
 Both workflows have a `dry_run` option that runs the offline provider and
-commits nothing. Use it first.
+commits nothing. **Use it first: a dry run needs no secrets at all.** Reading
+the site repository uses the run's own token, because that repository is public;
+`SITE_REPO_TOKEN` is only what lets a real run push a branch. With no mailbox
+secrets, a run that would have sent mail prints it in the log instead. A private
+repository the droplet has not pushed to yet has no `queue/` directory, which is
+not an error either: the run reports that nothing is waiting.
 
 ## Trying it without spending anything
 
