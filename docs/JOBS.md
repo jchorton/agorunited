@@ -200,6 +200,23 @@ repository as `.github/workflows/`. They need four secrets there:
 - `SMTP_HOST`, `ALERTS_ADDRESS`, `ALERTS_PASSWORD` — already there for the
   backup alarm; reused so a failed run reaches the alerts mailbox.
 
+### Proving a new install
+
+A dry run proves the plumbing. It does not prove the API key, the repository
+token or that a pull request can be opened, because it calls nobody. Neither
+does an ordinary recheck on a site whose ratings are already dated this month:
+there is nothing due, so no model is called, and the run says so in capitals
+rather than going quietly green.
+
+To test the real thing, run the monthly recheck with **force** on, `dry_run`
+off, and `limit` 1. That rates one approach again with the real model, counts it
+against the ceiling, and ends in a pull request you can read and close. It costs
+about a penny.
+
+A run that could not call the model, or that pushed a branch but could not open
+the pull request, fails: the bookkeeping is saved first, then the run exits
+non-zero. A green run means the run did what it was asked to.
+
 Both workflows have a `dry_run` option that runs the offline provider and
 commits nothing. **Use it first: a dry run needs no secrets at all.** Reading
 the site repository uses the run's own token, because that repository is public;

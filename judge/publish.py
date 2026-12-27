@@ -60,18 +60,24 @@ def branch_name(job: str) -> str:
     return f"judge/{job}-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}"
 
 
-def pull_request(repo: Path, branch: str, base: str, title: str, body: str) -> str:
-    """Open the pull request with gh. Everything in `body` is the job's own
-    text and the checked fields of a rating; no submitted text is passed on a
-    command line."""
+def pull_request(repo: Path, branch: str, base: str, title: str, body: str):
+    """Open the pull request with gh. Returns (url or None, message).
+
+    A pull request that could not be opened is a failed run, not a footnote: the
+    whole point of the job is to put the work in front of the owner, and a
+    branch nobody is told about is work nobody sees. Everything in `body` is the
+    job's own text and the checked fields of a rating; no submitted text is
+    passed on a command line.
+    """
     done = subprocess.run(
         ["gh", "pr", "create", "--repo", remote(repo), "--base", base, "--head", branch,
          "--title", title, "--body-file", "-"],
         input=body, capture_output=True, text=True, check=False,
     )
     if done.returncode != 0:
-        return f"(the pull request could not be opened: {done.stderr.strip()})"
-    return done.stdout.strip()
+        return None, ("The branch was pushed but the pull request could not be opened: "
+                      + done.stderr.strip())
+    return done.stdout.strip(), done.stdout.strip()
 
 
 def remote(repo: Path) -> str:

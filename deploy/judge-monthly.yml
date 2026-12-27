@@ -19,6 +19,13 @@ on:
         description: Use the offline provider and commit nothing
         type: boolean
         default: false
+      force:
+        description: >-
+          Rate again even if already rated this month. For proving a new
+          install: it calls the real model, costs what a rating costs, and ends
+          in a pull request.
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -56,6 +63,7 @@ jobs:
           python3 -m judge recheck \
             --work ../submissions \
             ${{ inputs.limit && format('--limit {0}', inputs.limit) || '' }} \
+            ${{ inputs.force && '--force' || '' }} \
             ${{ inputs.dry_run && '--provider offline --no-pr' || '' }}
       - name: Tell the alerts mailbox
         if: failure()

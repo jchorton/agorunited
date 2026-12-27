@@ -30,19 +30,37 @@ class Settings:
     def spend(self) -> dict:
         return self.section("spend")
 
-    def price(self, model: str) -> dict:
-        prices = self.data.get("prices") or {}
-        if model not in prices:
-            raise KeyError(
-                f"No price for the model “{model}” in judge.toml. Add one before running: "
-                "the ceiling is only as true as the prices under it."
-            )
-        return prices[model]
+    def price_key(self, model: str, fallback=None) -> str:
+        """Which entry under [prices] a model is billed at.
 
-    def cost(self, input_tokens: int, output_tokens: int, cached_tokens: int, model: str) -> float:
+        A provider may answer with a longer name than the one that was asked
+        for — a dated or suffixed build of the same model — and the ledger
+        prices a call after the money has been spent, so this must not fail
+        where the price is knowable. The longest matching prefix wins, then the
+        model the job was configured to call. Only a genuinely unknown model is
+        an error, and then the job stops rather than guess.
+        """
+        prices = self.data.get("prices") or {}
+        if model in prices:
+            return model
+        prefixes = sorted((key for key in prices if model.startswith(key)), key=len, reverse=True)
+        if prefixes:
+            return prefixes[0]
+        if fallback and fallback in prices:
+            return fallback
+        raise KeyError(
+            f"No price for the model “{model}” in judge.toml. Add one before running: "
+            "the ceiling is only as true as the prices under it."
+        )
+
+    def price(self, model: str, fallback=None) -> dict:
+        return (self.data.get("prices") or {})[self.price_key(model, fallback)]
+
+    def cost(self, input_tokens: int, output_tokens: int, cached_tokens: int, model: str,
+             fallback=None) -> float:
         """Dollars for one call. Cached input is billed at its own rate, so
         cached tokens are taken out of the plain input count first."""
-        price = self.price(model)
+        price = self.price(model, fallback)
         plain = max(input_tokens - cached_tokens, 0)
         return (
             plain * price["input"]
