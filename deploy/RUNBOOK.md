@@ -92,9 +92,6 @@ Keep it that way.
 
 ## 6. Prepare the switch
 
-Some approaches are marked as samples written for the preview. Ask the owner whether to keep them, and
-publish that change first. Then:
-
     cd /opt/agorunited && git pull && python3 build.py
     mkdir -p /var/www/agorunited && rsync -r --delete site/ /var/www/agorunited/
     cp deploy/nginx-limits.conf /etc/nginx/conf.d/agorunited-limits.conf
@@ -153,7 +150,8 @@ the server's copy in `/var/lib/agorunited-backup/clone` with a new clone.
 
 ## Known gaps
 
-- Nothing screens the queue yet. Submissions wait until that is built.
+- The screening job in `docs/JOBS.md` takes approaches and problems. It skips change proposals, which
+  stay in the queue marked `kind: proposal` until someone reads them there.
 - Someone who took over the whole server could overwrite the backup, because the key can write.
   DigitalOcean's own backups are the second copy.
 - They could also use that key to change the alarm and read the alerts mailbox's password. That is why

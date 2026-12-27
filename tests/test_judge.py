@@ -263,9 +263,14 @@ class Recheck(Workspace):
 
     def test_the_queue_is_taken_first_next_month(self):
         settings = self.settings()
+        first = (self.content / "approaches" / "APPR-0004-a.txt").read_text(encoding="utf-8")
+        (self.content / "approaches" / "APPR-0004-b.txt").write_text(
+            first.replace("id: APPR-0004-a", "id: APPR-0004-b", 1), encoding="utf-8")
         problems, _ = content.load_site(settings)
-        ordered = recheck.order(problems, ["APPR-0001-a"])
-        self.assertEqual(ordered[0]["id"], "APPR-0001-a")
+        self.assertEqual([a["id"] for a in recheck.order(problems, [])],
+                         ["APPR-0004-a", "APPR-0004-b"])
+        self.assertEqual([a["id"] for a in recheck.order(problems, ["APPR-0004-b"])],
+                         ["APPR-0004-b", "APPR-0004-a"])
 
     def test_an_old_queue_alerts_the_owner(self):
         settings = self.script(self.settings(monthly_ceiling=0.0005, reserve=0), [])
