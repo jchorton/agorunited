@@ -29,7 +29,14 @@ def problem_index(problems):
 
 
 def run(settings, limit=None, dry_run=False):
-    """Screen everything waiting. Returns a report as a list of lines."""
+    """Screen everything waiting.
+
+    Returns (report, files written, queue files touched, notices, failures). A
+    failure is a model call that could not be made or could not be read. The
+    submission is held, never published and never rejected on a failure, and
+    the run reports it as a failure so that a broken key cannot look like a
+    quiet day.
+    """
     problems, _ = content.load_site(settings)
     queue = submissions.waiting(settings)[: limit or None]
     ledger = Ledger(settings)
@@ -37,7 +44,7 @@ def run(settings, limit=None, dry_run=False):
     judge = _caller(settings, "judge", ledger, "screen")
 
     report = [f"Screening run, {len(queue)} waiting. {ledger.summary()}", ""]
-    written, touched_queue, paused = [], [], False
+    written, touched_queue, paused, failures = [], [], False, []
 
     for submission in queue:
         lines, outcome = [f"{submission.reference} ({submission.kind})"], "held"
@@ -52,12 +59,21 @@ def run(settings, limit=None, dry_run=False):
         except (ProviderError, data.BadAnswer) as error:
             # A model that cannot be reached, or that answered in the wrong
             # shape, is not a reason to publish or to reject anything.
+            failures.append(f"{submission.reference}: {error}")
             outcome, lines = "held", lines + [f"held: the model could not be used ({error})"]
         submission.decided(outcome, lines[-1] if len(lines) > 1 else "")
         submissions.record_decision(settings, submission, lines)
         touched_queue.append(submission.path)
         report.append("- " + "; ".join(lines))
 
+    mismatches = screener.mismatches | judge.mismatches
+    if mismatches:
+        report += ["", "The provider answered with a model other than the one asked for: "
+                       + ", ".join(sorted(mismatches)) + ". Check judge.toml's prices."]
+    if failures:
+        report += ["", f"{len(failures)} model call(s) failed, and those submissions are held, "
+                       "not published and not rejected:",
+                   *[f"- {failure}" for failure in failures]]
     notices = proposals_waiting(settings)
     if notices:
         report += ["", *notices]
@@ -65,7 +81,7 @@ def run(settings, limit=None, dry_run=False):
     if paused:
         report += ["", "The month's ceiling stopped this run. The rest of the queue stays "
                        "waiting and the next run takes it first. No weaker model was used."]
-    return report, written, touched_queue, notices
+    return report, written, touched_queue, notices, failures
 
 
 def proposals_waiting(settings):

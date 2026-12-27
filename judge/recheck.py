@@ -58,7 +58,15 @@ def _caller(settings, section, ledger, job):
                   config["model"])
 
 
-def run(settings, limit=None, month=None):
+def run(settings, limit=None, month=None, force=False):
+    """Returns (report, files written, alert, failures).
+
+    `force` rates an approach again even if it already has a rating dated this
+    month. The only use is proving a new install works: a real key, a real
+    token and a real pull request, without waiting for the first of next month.
+    It costs what any rating costs and is counted against the ceiling like any
+    other.
+    """
     month = month or month_of()
     problems, _ = content.load_site(settings)
     ledger = Ledger(settings, month)
@@ -73,9 +81,15 @@ def run(settings, limit=None, month=None):
                    f"{queued_from or 'an earlier month'} first.", ""]
 
     written, done, moved_lines, alert = [], [], [], None
+    failures, skipped = [], []
     paused = None
+    if force:
+        report += ["Rating again whatever has already been rated this month, because the run "
+                   "was asked to. This costs what a rating costs.", ""]
     for approach in todo:
-        if any(r.get("date", "").startswith(month) for r in approach.get("ratings", [])):
+        if not force and any(r.get("date", "").startswith(month)
+                             for r in approach.get("ratings", [])):
+            skipped.append(approach["id"])
             done.append(approach["id"])  # already rated this month
             continue
         problem = problems[approach["problem"]]
@@ -90,6 +104,7 @@ def run(settings, limit=None, month=None):
             paused = pause
             break
         except (ProviderError, data.BadAnswer) as error:
+            failures.append(f"{approach['id']}: {error}")
             report.append(f"- {approach['id']}: not rated, the model could not be used "
                           f"({error}). It stays queued.")
             continue
@@ -118,7 +133,9 @@ def run(settings, limit=None, month=None):
     if settings.section("second_opinion").get("enabled") and not paused:
         report += ["", *_second_opinion(settings, ledger, problems, todo, written)]
 
-    pending = [a["id"] for a in todo if a["id"] not in set(done)]
+    # An approach already rated this month is finished, not queued.
+    settled = set(done) | set(skipped)
+    pending = [a["id"] for a in todo if a["id"] not in settled]
     state = {
         "pending": pending,
         "oldest_month": (queued_from or month) if pending else None,
@@ -139,10 +156,27 @@ def run(settings, limit=None, month=None):
                      "Either raise the ceiling for one month or accept older dates on the "
                      "page; do not lower the judge.")
             report += ["", alert]
+    if skipped and not written and not paused:
+        report += ["", f"NOTHING WAS RATED. {len(skipped)} approach(es) in range already have a "
+                       f"rating dated {month}, and nothing else was due, so no model was called. "
+                       "This run proves nothing about the API key, the repository token or the "
+                       "pull request. To test those now, run it again with the “force” option, "
+                       "which rates them again and costs what a rating costs."]
+    elif skipped:
+        report += ["", f"{len(skipped)} approach(es) were already rated this month and left "
+                       "alone."]
+    if judge.mismatches:
+        report += ["", "The provider answered with a model other than the one asked for: "
+                       + ", ".join(sorted(judge.mismatches))
+                       + f". It was asked for {settings.section('judge')['model']}. Every rating "
+                         "records the model that actually answered; check judge.toml's prices."]
+    if failures:
+        report += ["", f"{len(failures)} model call(s) failed. This run did NOT do what it was "
+                       "asked to:", *[f"- {failure}" for failure in failures]]
     if moved_lines:
         report += ["", "Bands that moved:", *moved_lines]
     report += ["", f"Spent on this run: ${judge.cost:.4f}. {ledger.summary()}"]
-    return report, written, alert
+    return report, written, alert, failures
 
 
 def _second_opinion(settings, ledger, problems, todo, written):

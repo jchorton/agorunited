@@ -76,10 +76,17 @@ class Ledger:
         if self.spent() + estimated + reserve > self.ceiling():
             raise Paused(self.spent(), self.ceiling(), estimated)
 
-    def record(self, job: str, purpose: str, reply, subject: str = "") -> float:
-        """Append one call to the ledger and return what it cost."""
+    def record(self, job: str, purpose: str, reply, subject: str = "", asked_for=None) -> float:
+        """Append one call to the ledger and return what it cost.
+
+        `asked_for` is the model the job meant to call. The provider may answer
+        with a longer name for the same model, and the price is looked up after
+        the money is spent, so the ledger says which price was applied.
+        """
+        priced_as = self.settings.price_key(reply.model, asked_for)
         cost = self.settings.cost(
-            reply.input_tokens, reply.output_tokens, reply.cached_input_tokens, reply.model
+            reply.input_tokens, reply.output_tokens, reply.cached_input_tokens, reply.model,
+            asked_for,
         )
         line = {
             "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -88,6 +95,7 @@ class Ledger:
             "purpose": purpose,
             "subject": subject,
             "model": reply.model,
+            "priced_as": priced_as,
             "input_tokens": reply.input_tokens,
             "cached_input_tokens": reply.cached_input_tokens,
             "output_tokens": reply.output_tokens,
@@ -119,13 +127,22 @@ class Caller:
 
     def __init__(self, adapter, ledger: Ledger, job: str, max_output_tokens: int, model: str):
         self.adapter, self.ledger, self.job = adapter, ledger, job
+        self.settings = ledger.settings
         self.max_output_tokens, self.model = max_output_tokens, model
         self.cost = 0.0
+        self.mismatches = set()
 
     def ask(self, instructions: str, data: str, purpose: str, subject: str = ""):
         self.ledger.afford(
             self.ledger.estimate(instructions, data, self.max_output_tokens, self.model)
         )
         reply = self.adapter.complete(instructions, data, self.max_output_tokens)
-        self.cost += self.ledger.record(self.job, purpose, reply, subject)
+        self.cost += self.ledger.record(self.job, purpose, reply, subject, asked_for=self.model)
+        if self.settings_mismatch(reply):
+            self.mismatches.add(reply.model)
         return reply
+
+    def settings_mismatch(self, reply) -> bool:
+        """Whether the provider answered with a model other than the one asked
+        for. Worth saying in the report: it changes what a rating means."""
+        return bool(reply.model) and reply.model != self.model

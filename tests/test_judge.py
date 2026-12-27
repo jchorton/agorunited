@@ -180,6 +180,25 @@ class Spending(Workspace):
         self.assertEqual(len(written), 1)
         self.assertEqual(json.loads(written[0])["purpose"], "rating")
 
+    def test_a_longer_model_name_from_the_provider_is_still_priced(self):
+        """The provider may answer with a dated build of the model asked for.
+        The price is looked up after the money is spent, so it must not fail."""
+        settings = self.settings()
+        self.assertEqual(settings.price_key("grok-4.7-20270115", "grok-4.7"), "grok-4.7")
+        self.assertAlmostEqual(settings.cost(1_000_000, 0, 0, "grok-4.7-20270115"), 2.00)
+
+    def test_an_unrelated_model_falls_back_to_the_one_asked_for(self):
+        settings = self.settings()
+        self.assertEqual(settings.price_key("some-other-model", "grok-4.7"), "grok-4.7")
+
+    def test_the_ledger_records_which_price_was_applied(self):
+        settings = self.settings()
+        ledger = Ledger(settings)
+        caller = Caller(Offline({"model": "grok-4.7-20270115"}), ledger, "test", 900, "grok-4.7")
+        caller.ask("instructions", "data", "rating")
+        self.assertEqual(ledger.lines[0]["priced_as"], "grok-4.7")
+        self.assertEqual(caller.mismatches, {"grok-4.7-20270115"})
+
     def test_a_model_with_no_price_is_an_error(self):
         settings = self.settings()
         with self.assertRaises(KeyError):
@@ -197,7 +216,7 @@ class ScreeningRun(Workspace):
     def run_screen(self, replies, text=None, **spend):
         settings = self.script(self.settings(**spend), replies)
         self.queue(text or submission_text())
-        report, written, queue_paths, notices = screen.run(settings)
+        report, written, queue_paths, notices, failures = screen.run(settings)
         return (report, written, notices), settings
 
     def test_a_clean_submission_is_published_and_rated(self):
@@ -249,7 +268,7 @@ class ScreeningRun(Workspace):
         arrived and does nothing else: no model call, no status change."""
         settings = self.script(self.settings(), [])
         self.queue(proposal_text(), "SUB-20261226-bbbbbbbbbb")
-        report, written, queue_paths, notices = screen.run(settings)
+        report, written, queue_paths, notices, _ = screen.run(settings)
         self.assertEqual(written, [])
         self.assertEqual(Ledger(settings).lines, [])          # nothing was spent
         self.assertIn("CHANGE PROPOSALS WAITING FOR THE OWNER: 1", "\n".join(notices))
@@ -270,7 +289,7 @@ class ScreeningRun(Workspace):
         that run is a new maintainer's proof that the plumbing works."""
         settings = self.settings()
         shutil.rmtree(self.work / "queue")
-        report, written, queue_paths, notices = screen.run(settings)
+        report, written, queue_paths, notices, _ = screen.run(settings)
         self.assertEqual(written, [])
         self.assertEqual(notices, [])
         self.assertIn("0 waiting", "\n".join(report))
@@ -293,7 +312,7 @@ class Recheck(Workspace):
     def test_a_recheck_appends_and_keeps_the_old_rating(self):
         settings = self.script(self.settings(), [GOOD_RATING, {"moved": "The evidence is the "
                                                                "same; this is judgement."}])
-        report, written, alert = recheck.run(settings, limit=1, month="2027-01")
+        report, written, alert, failures = recheck.run(settings, limit=1, month="2027-01")
         self.assertEqual(len(written), 1)
         ratings = build.take_ratings(written[0].read_text(encoding="utf-8"))[1]
         self.assertGreaterEqual(len(ratings), 2)
@@ -302,7 +321,7 @@ class Recheck(Workspace):
     def test_at_the_ceiling_it_pauses_and_queues_instead_of_degrading(self):
         settings = self.script(self.settings(monthly_ceiling=0.0005, reserve=0), [GOOD_RATING])
         settings.data["judge"]["model"] = "grok-4.7"   # a model with a real price
-        report, written, alert = recheck.run(settings, month="2027-01")
+        report, written, alert, failures = recheck.run(settings, month="2027-01")
         self.assertEqual(written, [])
         self.assertIn("PAUSED", "\n".join(report))
         state = json.loads((self.work / "state" / recheck.QUEUE_FILE).read_text())
@@ -321,13 +340,42 @@ class Recheck(Workspace):
         self.assertEqual([a["id"] for a in recheck.order(problems, ["APPR-0004-b"])],
                          ["APPR-0004-b", "APPR-0004-a"])
 
+    def test_nothing_rated_says_so_and_proves_nothing(self):
+        """The failure Hort hit: a green run that called no model at all. The
+        report has to say that, or a new install reads it as working."""
+        settings = self.script(self.settings(), [GOOD_RATING])
+        report, written, alert, failures = recheck.run(settings, limit=1, month="2026-12")
+        self.assertEqual(written, [])
+        self.assertEqual(Ledger(settings, "2026-12").lines, [])
+        text = "\n".join(report)
+        self.assertIn("NOTHING WAS RATED", text)
+        self.assertIn("proves nothing", text)
+        state = json.loads((self.work / "state" / recheck.QUEUE_FILE).read_text())
+        self.assertEqual(state["pending"], [])   # already rated is finished, not queued
+
+    def test_force_rates_again_in_the_same_month(self):
+        settings = self.script(self.settings(), [GOOD_RATING, {"moved": "Judgement."}])
+        report, written, alert, failures = recheck.run(settings, limit=1, month="2026-12",
+                                                       force=True)
+        self.assertEqual(len(written), 1)
+        self.assertEqual(failures, [])
+        ratings = build.take_ratings(written[0].read_text(encoding="utf-8"))[1]
+        self.assertGreaterEqual(len(ratings), 2)
+
+    def test_a_failed_model_call_is_reported_as_a_failure(self):
+        settings = self.script(self.settings(), [{"not": "a rating"}])
+        report, written, alert, failures = recheck.run(settings, limit=1, month="2027-01")
+        self.assertEqual(written, [])
+        self.assertEqual(len(failures), 1)
+        self.assertIn("did NOT do what it was asked to", "\n".join(report))
+
     def test_an_old_queue_alerts_the_owner(self):
         settings = self.script(self.settings(monthly_ceiling=0.0005, reserve=0), [])
         settings.data["judge"]["model"] = "grok-4.7"
         (self.work / "state").mkdir(exist_ok=True)
         (self.work / "state" / recheck.QUEUE_FILE).write_text(json.dumps(
             {"pending": ["APPR-0004-a"], "oldest_month": "2026-06"}))
-        report, written, alert = recheck.run(settings, month="2027-01")
+        report, written, alert, failures = recheck.run(settings, month="2027-01")
         self.assertIn("ALERT FOR THE OWNER", alert or "")
         self.assertIn("do not lower the judge", alert)
 
@@ -348,7 +396,7 @@ class Swapping(Workspace):
     def test_the_offline_provider_publishes_nothing_without_a_script(self):
         settings = self.settings()
         self.queue(submission_text())
-        report, written, _, _ = screen.run(settings)
+        report, written, _, _, _ = screen.run(settings)
         self.assertEqual(written, [])
 
 
